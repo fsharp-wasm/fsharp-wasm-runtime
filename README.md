@@ -191,6 +191,7 @@ fsharp-wasm-runtime/
 | Actor Orchestra | An Erlang-style orchestra: supervised Web Workers, mailboxes and a pure orchestrator for a Monte Carlo estimate of π; kill or crash a worker mid-run ([docs/actors.md](docs/actors.md)) |
 | WebGPU Basic | GPU availability check + canvas |
 | WebGPU from F# | `Browser.Gpu` directly: a triangle drawn into a texture and read back as pixels, an animated one on a canvas, and two compute jobs read back as text and through linear memory ([docs/webgpu-direct.md](docs/webgpu-direct.md)) |
+| SCADA — three plants | A control room drawn from F#: an ore crushing circuit, a corrugated board line and a bottle washing and filling line, with animated process pictures, limits on every tag and ISA-18.2 alarms from `FSharp.Wasm.Telemetry` (raise, acknowledge, return, clear); the colours are read from the page's brand tokens (`cssVar`) |
 | Canvas 2D from F# | The whole of `Browser.Canvas`: gradient, transforms, shadow, clip, even-odd fill, curves, dashes, text and a second canvas |
 | Benchmark | Thirteen kernels, F# vs JavaScript, timed in a worker; chart, spreads, JSON export — results in [docs/benchmarks.md](docs/benchmarks.md) |
 | Benchmarks (results) | Speed, size and network load times, recorded and public: [`/benchmarks/`](site/benchmarks/index.html), [docs/benchmarks.md](docs/benchmarks.md) |

@@ -196,6 +196,62 @@ await demo('canvas-draw', async (page) => {
     near(await at(333, 233), [22, 163, 74]) && near(await at(350, 250), [255, 255, 255]), JSON.stringify([await at(333, 233), await at(350, 250)]));
 });
 
+await demo('scada', async (page) => {
+  const rows = () => page.$$eval('#tags tr', (trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim())));
+  const attention = () => text(page, '#attention');
+  let first = await rows();
+  check('mining: five tags, all normal at the start', first.length === 5 && first.every((r) => r[2] === 'normal'), JSON.stringify(first));
+  check('mining: the tags are the ones of a crushing circuit', ['Hopper level', 'Crusher current', 'Belt speed', 'Belt load', 'Stockpile'].every((n, i) => first[i][0] === n), JSON.stringify(first.map((r) => r[0])));
+  // the picture is drawn in the colours of the brand that the page has: the readings of normal tags are outlined in the success colour
+  const brand = await page.evaluate(() => Object.fromEntries(['--fw-success', '--fw-primary', '--fw-danger'].map((n) => [n, getComputedStyle(document.documentElement).getPropertyValue(n).trim()])));
+  check('the page has the brand tokens (tokens.css)', brand['--fw-primary'] === '#6d28d9' && /^#[0-9a-f]{6}$/.test(brand['--fw-success']), JSON.stringify(brand));
+  const near = async (hex) => page.evaluate((hex) => {
+    const c = document.getElementById('plant'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    const want = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - want[0]) < 12 && Math.abs(d[i + 1] - want[1]) < 12 && Math.abs(d[i + 2] - want[2]) < 12) n++;
+    return n;
+  }, hex);
+  check('the picture shows the success colour of the brand (the outlines of the readings)', (await near(brand['--fw-success'])) > 200, String(await near(brand['--fw-success'])));
+  // the process moves: a value is not the same a moment later, and the picture changes with it
+  const look1 = await canvasLook(page, 'plant');
+  await page.waitForTimeout(1200);
+  const second = await rows();
+  check('the readings move with time', second[1][1] !== first[1][1] || second[0][1] !== first[0][1], JSON.stringify([first[1], second[1]]));
+  check('the picture is animated', (await canvasLook(page, 'plant')).h !== look1.h);
+  // pause stops the clock
+  await page.click('#pause');
+  const c1 = await text(page, '#clock'); await page.waitForTimeout(1600); const c2 = await text(page, '#clock');
+  check('pause stops the plant', c1 === c2, `${c1} / ${c2}`);
+  await page.click('#pause');
+  // a fault: the crusher draws more current, the belt stops, the hopper fills, and the alarms of the tags follow
+  await page.click('#provoke');
+  await page.waitForFunction(() => /^\d+ alarms? needs? attention/.test(document.getElementById('attention')?.textContent ?? ''), null, { timeout: 15000 }).catch(() => {});
+  const alarmed = await rows();
+  check('the fault raises alarms that wait for a person', /^\d+ alarms? needs? attention/.test(await attention()) && alarmed.some((r) => /to acknowledge/.test(r[2])), JSON.stringify(alarmed));
+  check('the alarm is named with its words, not with a colour alone', alarmed.some((r) => /high|low/.test(r[2])), JSON.stringify(alarmed.map((r) => r[2])));
+  // the first alarm may be a warning (high, low); the danger colour comes when the fault has grown to the second limit
+  let danger = 0;
+  for (let i = 0; i < 20 && danger <= 100; i++) { await page.waitForTimeout(500); danger = await near(brand['--fw-danger']); }
+  check('the picture shows the danger colour of the brand (an alarm)', danger > 100, String(danger));
+  check('the alarm log says what happened', (await page.locator('#log li').count()) > 0, await text(page, '#log'));
+  // pause first: a fault that is still growing raises one more alarm a moment after the others were acknowledged
+  await page.click('#pause');
+  await page.waitForTimeout(500);
+  await page.click('#acknowledge');
+  await page.waitForTimeout(700);
+  check('acknowledging takes the alarms off the list of what needs a person', /No alarm needs attention/.test(await attention()), await attention());
+  // the other plants
+  await page.click('#board');
+  await page.waitForTimeout(600);
+  const board = await rows();
+  check('the board line: its own tags', board[1][0] === 'Steam pressure' && /Corrugated board line/.test(await text(page, '#clock')), JSON.stringify(board.map((r) => r[0])));
+  await page.click('#bottling');
+  await page.waitForTimeout(600);
+  const bottling = await rows();
+  check('the bottling line: its own tags', bottling[1][0] === 'Lye bath' && /Bottle washing/.test(await text(page, '#clock')), JSON.stringify(bottling.map((r) => r[0])));
+  check('no tag shows a negative speed', bottling.every((r) => !/^-/.test(r[1])), JSON.stringify(bottling));
+});
+
 await demo('webgpu-direct', async (page) => {
   const read = (sel) => page.evaluate((sel) => document.querySelector(sel)?.textContent ?? '', sel);
   const until = (sel, re) => page.waitForFunction(([sel, re]) => new RegExp(re).test(document.querySelector(sel)?.textContent ?? ''), [sel, re], { timeout: 20000 });

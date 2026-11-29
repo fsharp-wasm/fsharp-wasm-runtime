@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SCADA — three plants — F# → WasmGC</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="../../runtime/ui.css">
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-here="SCADA"></script>
+  <style>
+    /* the picture on the left, the numbers on the right; under 60rem one below the other */
+    .room { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr); gap: var(--fw-space-6, 1.5rem); align-items: start; }
+    @media (max-width: 60rem) { .room { grid-template-columns: 1fr; } }
+    canvas#plant { display: block; width: 100%; height: auto; aspect-ratio: 960 / 420; background: var(--fw-page); border: 1px solid var(--fw-line); border-radius: var(--fw-radius); }
+    .plants { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+    .plants button { margin: 0; width: auto; }
+    .plants button[aria-pressed="false"] { background: transparent; color: var(--fw-link); border: 1px solid var(--fw-line); }
+    .panel { display: grid; gap: 1rem; }
+    .panel h2 { font-size: 1rem; margin: 0 0 .5rem; }
+    #clock { margin: 0; color: var(--fw-muted); font-size: .9rem; }
+    #attention { margin: 0; font-weight: 600; }
+    table { margin: 0; font-size: .9rem; }
+    th[scope="row"] { font-weight: 500; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    /* the tone of a tag always comes with its words: a colour alone says nothing to everyone */
+    .pill { display: inline-block; padding: .05rem .55rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; white-space: nowrap;
+            --role: var(--fw-success); color: var(--role); background: color-mix(in srgb, var(--role) 14%, var(--fw-page)); border: 1px solid color-mix(in srgb, var(--role) 45%, var(--fw-page)); }
+    .pill.warn { --role: var(--fw-warning); }
+    .pill.alarm { --role: var(--fw-danger); }
+    .pill.fault { --role: var(--fw-muted); }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .actions button { margin: 0; width: auto; }
+    .actions button.secondary { background: transparent; color: var(--fw-link); border: 1px solid var(--fw-line); }
+    ul#log { margin: 0; padding: 0; list-style: none; font-family: var(--fw-mono); font-size: .8rem; color: var(--fw-muted); }
+    ul#log li { padding: .1rem 0; }
+    .hint { font-size: .85rem; opacity: .75; }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav><a href="../../index.html">← All Demos</a><span>F# → WasmGC</span></nav>
+    <hgroup>
+      <h1>SCADA — three plants</h1>
+      <p>A control room written in F# and compiled to WebAssembly GC: an ore crushing circuit, a corrugated board line and a bottle washing and filling line.
+         The pictures move with the process; every tag has limits, and the alarms follow ISA-18.2 (raised, acknowledged, returned, cleared) through
+         <code>FSharp.Wasm.Telemetry</code>. A fault begins now and then; press “Provoke a fault” to see one at once. The values are a model, not a plant.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+
+    <div class="plants" role="group" aria-label="Plant">
+      <button id="mining" aria-pressed="true">Ore crushing</button>
+      <button id="board" aria-pressed="false">Corrugated board</button>
+      <button id="bottling" aria-pressed="false">Bottling</button>
+    </div>
+
+    <div class="room">
+      <canvas id="plant" width="960" height="420" role="img"
+              aria-label="Process picture of the selected plant, drawn by an F# program; the same readings are in the table next to it."></canvas>
+
+      <div class="panel">
+        <section>
+          <p id="clock"></p>
+          <p id="attention" role="status" aria-live="polite"></p>
+        </section>
+        <section>
+          <h2>Tags</h2>
+          <table>
+            <thead><tr><th scope="col">Tag</th><th scope="col" class="num">Value</th><th scope="col">State</th></tr></thead>
+            <tbody id="tags"></tbody>
+          </table>
+        </section>
+        <section class="actions">
+          <button id="acknowledge">Acknowledge all</button>
+          <button id="provoke" class="secondary">Provoke a fault</button>
+          <button id="pause" class="secondary" aria-pressed="false">Pause</button>
+        </section>
+        <section>
+          <h2>Alarm log</h2>
+          <ul id="log" aria-label="The last alarm events"></ul>
+        </section>
+      </div>
+    </div>
+    <p class="hint">The colours are those of the brand, read from the page: change the theme tokens and this picture follows.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    // `window.__instance`: the module, for the end-to-end test
+    window.__instance = await boot({ wasm: new URL("Scada.wasm", import.meta.url), entry: "start" });
+  </script>
+</body>
+</html>
