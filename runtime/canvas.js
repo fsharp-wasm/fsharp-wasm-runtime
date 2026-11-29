@@ -44,6 +44,7 @@ export const setLineJoin    = (ctxId, join)      => { const ctx = get(ctxId); if
 export const setMiterLimit  = (ctxId, n)         => { const ctx = get(ctxId); if (ctx) ctx.miterLimit = n; };
 /** `pattern` is the dash lengths as text, "5,3"; "" is a solid line. */
 export const setLineDash    = (ctxId, pattern)   => { const ctx = get(ctxId); if (ctx) ctx.setLineDash(pattern === "" ? [] : pattern.split(",").map(Number)); };
+export const setLineDashOffset = (ctxId, offset) => { const ctx = get(ctxId); if (ctx) ctx.lineDashOffset = offset; };
 export const setShadow      = (ctxId, color, blur, dx, dy) => {
     const ctx = get(ctxId);
     if (ctx) { ctx.shadowColor = color; ctx.shadowBlur = blur; ctx.shadowOffsetX = dx; ctx.shadowOffsetY = dy; }

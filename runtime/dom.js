@@ -25,6 +25,8 @@ export const setStyle         = (id, prop, value) => { const el = get(id); if (e
 export const clearInnerHtml   = (id)         => { const el = get(id); if (el) el.innerHTML = ""; };
 export const querySelector    = (id, sel)    => { const el = get(id); if (!el) return 0; const found = el.querySelector(sel); return found ? save(found) : 0; };
 export const getById          = (id)         => { const el = document.getElementById(id); return el ? save(el) : 0; };
+/** The value of a CSS custom property of the page (`--fw-primary`): the colours of the brand as the page has them, in its theme (light or dark). */
+export const cssVar           = (name)       => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export const getValue         = (id)         => { const el = get(id); return el ? (el.value || "") : ""; };
 export const setValue         = (id, v)      => { const el = get(id); if (el) el.value = v; };
 export const focus            = (id)         => { const el = get(id); if (el) el.focus(); };

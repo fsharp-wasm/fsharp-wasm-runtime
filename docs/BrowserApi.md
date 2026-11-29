@@ -43,6 +43,7 @@ val getValue : Element -> string
 val setValue : Element -> string -> unit
 val focus : Element -> unit
 val scrollIntoView : Element -> unit
+val cssVar : string -> string         // a CSS custom property of the page, e.g. cssVar "--fw-primary": the brand colours in the page's theme
 ```
 
 ## Browser.Events
@@ -194,6 +195,7 @@ val setLineCap : Context2D -> string -> unit       // "butt" | "round" | "square
 val setLineJoin : Context2D -> string -> unit      // "miter" | "round" | "bevel"
 val setMiterLimit : Context2D -> float -> unit
 val setLineDash : Context2D -> float list -> unit  // dash and gap lengths; [] is a solid line
+val setLineDashOffset : Context2D -> float -> unit // where the pattern starts; moved from frame to frame, a line runs (a web of paper, a chain)
 val setGlobalAlpha : Context2D -> float -> unit
 val setShadow : Context2D -> string -> float -> float -> float -> unit   // colour, blur, dx, dy
 val clearShadow : Context2D -> unit

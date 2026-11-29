@@ -33,6 +33,8 @@ let jsClearInnerHtml (id: Handle) : unit = nativeOnly
 let jsQuerySelector (id: Handle) (sel: string) : Handle = nativeOnly
 [<Import("getById",         "runtime/dom.js")>]
 let jsGetById (id: string) : Handle = nativeOnly
+[<Import("cssVar", "runtime/dom.js")>]
+let jsCssVar (name: string) : string = nativeOnly
 [<Import("getValue",        "runtime/dom.js")>]
 let jsGetValue (id: Handle) : string = nativeOnly
 [<Import("setValue",        "runtime/dom.js")>]
@@ -62,6 +64,9 @@ module Element =
     let nil              = El 0
     let isValid (El h)   = h <> 0
     let body ()          = El Browser.Core.body
+
+/// The value of a CSS custom property of the page (`cssVar "--fw-primary"`): the colours of the brand as the page has them, in its theme (light or dark).
+let cssVar (name: string) : string = jsCssVar name
 
 // ─── DOM operations ───────────────────────────────────────────────────────────
 

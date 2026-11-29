@@ -82,6 +82,8 @@ let jsSetLineJoin (ctx: Handle) (join: string) : unit = nativeOnly
 let jsSetMiterLimit (ctx: Handle) (limit: float) : unit = nativeOnly
 [<Import("setLineDash",           "runtime/canvas.js")>]
 let jsSetLineDash (ctx: Handle) (pattern: string) : unit = nativeOnly
+[<Import("setLineDashOffset",     "runtime/canvas.js")>]
+let jsSetLineDashOffset (ctx: Handle) (offset: float) : unit = nativeOnly
 [<Import("setShadow",             "runtime/canvas.js")>]
 let jsSetShadow (ctx: Handle) (color: string) (blur: float) (dx: float) (dy: float) : unit = nativeOnly
 [<Import("setCompositeOperation", "runtime/canvas.js")>]
@@ -174,6 +176,8 @@ let setMiterLimit (Ctx ctx) limit       = jsSetMiterLimit ctx limit
 /// Dash and gap lengths in turn, `[ 5.0; 3.0 ]`; `[]` is a solid line.
 let setLineDash (Ctx ctx) (pattern: float list) =
     jsSetLineDash ctx (pattern |> List.map string |> String.concat ",")
+/// Where in the pattern the dashes start: moving it from frame to frame makes a line that runs (a web of paper, a chain).
+let setLineDashOffset (Ctx ctx) (offset: float) = jsSetLineDashOffset ctx offset
 /// A blurred shadow behind what is drawn; a transparent colour (or `clearShadow`) switches it off.
 let setShadow (Ctx ctx) color blur dx dy = jsSetShadow ctx color blur dx dy
 let clearShadow (Ctx ctx)               = jsSetShadow ctx "rgba(0,0,0,0)" 0.0 0.0 0.0
