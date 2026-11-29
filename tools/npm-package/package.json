@@ -30,6 +30,7 @@
     "./embed": "./runtime/embed.js",
     "./actors": "./runtime/actors.js",
     "./theme.css": "./runtime/theme.css",
+    "./tokens.css": "./runtime/tokens.css",
     "./ui.css": "./runtime/ui.css"
   },
   "files": [

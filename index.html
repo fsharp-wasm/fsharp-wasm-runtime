@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>F# → WebAssembly GC — Demos</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="runtime/frame.js" data-here="Runtime demos"></script>
   <style>
     .demo-grid {
       display: grid;
@@ -23,7 +24,7 @@
       transition: box-shadow .15s ease, border-color .15s ease;
     }
     .demo-card:hover {
-      box-shadow: 0 4px 16px rgba(0,0,0,.1);
+      box-shadow: var(--fw-shadow);
       border-color: var(--pico-primary);
       text-decoration: none;
     }
@@ -39,10 +40,12 @@
       border-radius: 1em;
       margin-bottom: .6rem;
     }
-    .tag-math    { background: #e0f2fe; color: #0369a1; }
-    .tag-elmish  { background: #ede9fe; color: #6d28d9; }
-    .tag-api     { background: #d1fae5; color: #065f46; }
-    .tag-gpu     { background: #fef3c7; color: #92400e; }
+    /* a tag takes its colour from a role of the brand (signal, link, success, warning): the text in the role, the ground a tint of it on the page */
+    .tag { --role: var(--fw-text); background: color-mix(in srgb, var(--role) 14%, var(--fw-page)); color: var(--role); }
+    .tag-math    { --role: var(--fw-signal); }
+    .tag-elmish  { --role: var(--fw-link); }
+    .tag-api     { --role: var(--fw-success); }
+    .tag-gpu     { --role: var(--fw-warning); }
     .section-title { margin-top: 3rem; margin-bottom: .5rem; }
     code { font-size: .85em; }
     .hint { font-size: .85rem; opacity: .7; }
@@ -50,10 +53,6 @@
 </head>
 <body>
   <header class="container">
-    <nav style="display:flex;justify-content:space-between;align-items:center">
-      <strong>fsharp-wasm-runtime</strong>
-      <a href="https://github.com/fsharp-wasm/fsharp-wasm-runtime" target="_blank">GitHub</a>
-    </nav>
     <hgroup>
       <h1>F# compiled to WebAssembly GC</h1>
       <p>Real F# application code compiled to native WasmGC binary by
