@@ -1,6 +1,6 @@
 module Demos.Scada
 
-// A control room for three plants, drawn from F#: an ore crushing circuit, a corrugated board line and a bottle washing and filling line.
+// A control room for four plants, drawn from F#: an ore crushing circuit, a corrugated board line, a bottle washing and filling line and a sand sorting plant.
 //
 // What is real here is the part a SCADA is for.  Every tag has limits; FSharp.Wasm.Telemetry watches them (deadband, delay, and the life of an alarm as ISA-18.2 has it:
 // raised, acknowledged, returned, cleared).  The process is a model, not a plant: each value is a function of the time and of a fault that begins now and then (or when
@@ -65,12 +65,14 @@ type Plant =
     | Mining
     | Board
     | Bottling
+    | Sand
 
 let plantName (p: Plant) : string =
     match p with
     | Mining -> "Ore crushing circuit"
     | Board -> "Corrugated board line"
     | Bottling -> "Bottle washing and filling"
+    | Sand -> "Sand sorting plant"
 
 let tagsOf (p: Plant) : TagDef[] =
     match p with
@@ -92,6 +94,12 @@ let tagsOf (p: Plant) : TagDef[] =
            { Name = "Lye strength"; Unit = "%"; Decimals = 2; Limits = { limits None (Some 1.5) None None with Deadband = 0.05 } }
            { Name = "Filler tank"; Unit = "%"; Decimals = 0; Limits = { limits (Some 12.0) (Some 25.0) None None with Deadband = 2.0 } }
            { Name = "Rejects"; Unit = ""; Decimals = 0; Limits = Limits.none } |]
+    | Sand ->
+        [| { Name = "Feed rate"; Unit = "t/h"; Decimals = 0; Limits = { limits (Some 80.0) (Some 150.0) None None with Deadband = 8.0 } }
+           { Name = "Screen current"; Unit = "A"; Decimals = 0; Limits = { limits None None (Some 48.0) (Some 55.0) with Deadband = 2.0 } }
+           { Name = "Wash water"; Unit = "m³/h"; Decimals = 0; Limits = { limits (Some 90.0) (Some 120.0) None None with Deadband = 5.0 } }
+           { Name = "Settling pond"; Unit = "%"; Decimals = 0; Limits = { limits None None (Some 80.0) (Some 92.0) with Deadband = 3.0 } }
+           { Name = "Sand stock 0/2"; Unit = "t"; Decimals = 0; Limits = Limits.none } |]
 
 // ── the process: values from time and fault ────────────────────────
 
@@ -140,7 +148,7 @@ let compute (p: Plant) (dt: float) : unit =
         if counter >= 500.0 then counter <- 0.0
         values.[0] <- speed
         values.[1] <- 11.0 + 0.3 * Math.Sin(0.7 * t) - 5.5 * f
-        values.[2] <- 172.0 + 3.0 * Math.Sin(0.5 * t) - 40.0 * faultBefore -6.0
+        values.[2] <- 172.0 + 3.0 * Math.Sin(0.5 * t) - 40.0 * faultBefore 6.0
         values.[3] <- 38.0 + 0.6 * Math.Sin(0.2 * t)
         values.[4] <- Math.Floor counter
     | Bottling ->
@@ -150,6 +158,17 @@ let compute (p: Plant) (dt: float) : unit =
         values.[1] <- 82.0 + 0.8 * Math.Sin(0.5 * t) - 14.0 * f
         values.[2] <- 2.2 + 0.05 * Math.Sin(0.3 * t) - 0.9 * f
         values.[3] <- 62.0 + 12.0 * Math.Sin(0.12 * t) - 45.0 * f
+        values.[4] <- Math.Floor counter
+
+    | Sand ->
+        // a fault here is a screen that blinds with wet clay: the water falls short, the screen draws more, the feed is stopped, the pond fills up
+        let feed = 240.0 + 12.0 * Math.Sin(0.5 * t) - 180.0 * step01 ((f - 0.6) / 0.4)
+        counter <- counter + feed * 0.4 / 3600.0 * dt * 60.0
+        if counter > 3000.0 then counter <- 1200.0
+        values.[0] <- feed
+        values.[1] <- 38.0 + 3.0 * Math.Sin(1.1 * t) + 2.0 * Math.Sin(3.1 * t) + 20.0 * f
+        values.[2] <- 180.0 + 6.0 * Math.Sin(0.4 * t) - 105.0 * f
+        values.[3] <- 45.0 + 5.0 * Math.Sin(0.2 * t) + 50.0 * faultBefore 4.0
         values.[4] <- Math.Floor counter
 
 let kindText (k: EventKind) : string =
@@ -198,7 +217,7 @@ let select (p: Plant) : unit =
     plant <- p
     t <- 0.0
     faultAt <- 14.0
-    counter <- (match p with Mining -> 0.0 | Board -> 120.0 | Bottling -> 14.0)
+    counter <- (match p with Mining -> 0.0 | Board -> 120.0 | Bottling -> 14.0 | Sand -> 1800.0)
     alarms <- Array.create 5 Alarm.initial
     log <- []
     brand <- readBrand ()
@@ -526,6 +545,138 @@ let drawBottling (c: Context2D) (b: Brand) : unit =
     reading c b 3 640.0 196.0
     reading c b 4 800.0 270.0
 
+let drawSand (c: Context2D) (b: Brand) : unit =
+    let feed = values.[0]
+    let run = feed / 240.0
+    let spray = clamp 0.0 1.0 (values.[2] / 180.0)
+    ground c b
+    // the wheel loader brings the pit run: it drives up to the hopper, lifts its bucket, tips it, and goes back
+    let cycle = fmod (t * 0.08) 1.0
+    let lx = 10.0 + 110.0 * (0.5 - 0.5 * Math.Cos(cycle * 2.0 * Math.PI))
+    let lift = clamp 0.0 1.0 ((0.5 - Math.Abs(cycle - 0.5)) * 4.0 - 0.3)
+    withState c (fun () ->
+        translate c lx 420.0
+        box c 0.0 20.0 64.0 24.0 6.0 b.Accent b.Accent
+        box c 40.0 4.0 24.0 22.0 4.0 b.Primary b.Primary
+        setStrokeStyle c b.Text
+        setLineWidth c 4.0
+        beginPath c
+        moveTo c 64.0 28.0
+        lineTo c 84.0 (28.0 - 26.0 * lift)
+        stroke c
+        box c 80.0 (14.0 - 26.0 * lift) 24.0 16.0 3.0 b.Raised b.Control
+        for wx in [ 14.0; 50.0 ] do
+            circle c wx 46.0 11.0
+            setFillStyle c b.Text
+            fill c)
+    // the hopper, and the belt that takes the pit run up to the screen
+    beginPath c
+    moveTo c 190.0 320.0
+    lineTo c 290.0 320.0
+    lineTo c 260.0 400.0
+    lineTo c 220.0 400.0
+    closePath c
+    setFillStyle c b.Surface
+    fill c
+    setStrokeStyle c b.Control
+    setLineWidth c 2.0
+    stroke c
+    withState c (fun () ->
+        translate c 262.0 396.0
+        rotate c -0.7
+        belt c b 0.0 0.0 260.0 14.0 (t * 30.0 * run) (feed > 5.0))
+    // the water that washes the screen: a pipe with nozzles; the less water, the thinner the spray
+    setStrokeStyle c b.Control
+    setLineWidth c 3.0
+    beginPath c
+    moveTo c 460.0 198.0
+    lineTo c 640.0 198.0
+    stroke c
+    setStrokeStyle c b.Signal
+    setLineWidth c 2.0
+    for k in 0 .. 7 do
+        let nx = 470.0 + 22.0 * float k
+        let dy = fmod (t * 140.0 + float k * 19.0) 30.0
+        setGlobalAlpha c (0.2 + 0.8 * spray)
+        beginPath c
+        moveTo c nx (204.0 + dy)
+        lineTo c nx (211.0 + dy)
+        stroke c
+    setGlobalAlpha c 1.0
+    // the vibrating screen with its two decks: it shakes with the feed, and its frame takes the colour of the alarm of its motor
+    let sx = Math.Sin(t * 26.0) * 2.0 * (0.4 + 0.6 * run)
+    let sy = Math.Cos(t * 26.0) * 1.5 * (0.4 + 0.6 * run)
+    withState c (fun () ->
+        translate c (545.0 + sx) (252.0 + sy)
+        rotate c 0.12
+        box c -120.0 -16.0 240.0 32.0 6.0 b.Surface (toneColor b alarms.[1])
+        setStrokeStyle c b.Line
+        setLineWidth c 2.0
+        beginPath c
+        moveTo c -112.0 -4.0
+        lineTo c 112.0 -4.0
+        stroke c
+        beginPath c
+        moveTo c -112.0 6.0
+        lineTo c 112.0 6.0
+        stroke c)
+    // what falls through: oversize to the gravel pile, grit to its belt, sand and water to the sand belt, and the slurry to the pond
+    setFillStyle c b.Muted
+    for k in 0 .. 3 do
+        let fy = 276.0 + fmod (t * 110.0 + float k * 45.0) 140.0
+        circle c (668.0 + 0.4 * (fy - 276.0)) fy 4.0
+        fill c
+    belt c b 590.0 336.0 230.0 14.0 (t * 30.0 * run) (feed > 5.0)
+    belt c b 470.0 398.0 410.0 14.0 (t * 30.0 * run) (feed > 5.0)
+    setFillStyle c b.Text
+    for k in 0 .. 2 do
+        let fy = 266.0 + fmod (t * 90.0 + float k * 32.0) 70.0
+        circle c (600.0 + float k * 6.0) fy 3.0
+        fill c
+    setFillStyle c b.Signal
+    for k in 0 .. 3 do
+        let fy = 272.0 + fmod (t * 100.0 + float k * 33.0) 126.0
+        circle c (505.0 + float (k % 2) * 8.0) fy 3.0
+        fill c
+    // the stockpiles: gravel and grit are what they are, the sand pile grows with the stock
+    let sandH = 40.0 + 100.0 * clamp 0.0 1.0 ((values.[4] - 1200.0) / 1800.0)
+    let pile (x: float) (w: float) (h: float) (color: string) : unit =
+        beginPath c
+        moveTo c x 470.0
+        lineTo c (x + w / 2.0) (470.0 - h)
+        lineTo c (x + w) 470.0
+        closePath c
+        setFillStyle c color
+        fill c
+        setStrokeStyle c b.Control
+        setLineWidth c 2.0
+        stroke c
+    pile 860.0 100.0 sandH b.Raised
+    pile 790.0 80.0 62.0 b.Surface
+    pile 700.0 80.0 52.0 b.Line
+    // the settling pond for the slurry, and the pipe that brings it
+    setStrokeStyle c b.Muted
+    setLineWidth c 3.0
+    setLineDash c [ 8.0; 6.0 ]
+    setLineDashOffset c (-(t * 40.0 * spray))
+    beginPath c
+    moveTo c 485.0 276.0
+    lineTo c 420.0 380.0
+    lineTo c 385.0 430.0
+    stroke c
+    setLineDash c []
+    tank c b 330.0 428.0 110.0 42.0 (values.[3] / 100.0) b.Muted
+    text c b "loader" 70.0 492.0 12 b.Muted "center"
+    text c b "hopper" 240.0 492.0 12 b.Muted "center"
+    text c b "pond" 385.0 492.0 12 b.Muted "center"
+    text c b "screen" 545.0 492.0 12 b.Muted "center"
+    text c b "gravel, grit, sand" 840.0 492.0 12 b.Muted "center"
+    reading c b 0 150.0 262.0
+    reading c b 1 420.0 140.0
+    reading c b 2 580.0 140.0
+    reading c b 3 450.0 426.0
+    reading c b 4 800.0 250.0
+
 /// the banner over the picture when something needs a person
 let banner (c: Context2D) (b: Brand) : unit =
     let defs = tagsOf plant
@@ -590,7 +741,8 @@ let rec frame () : unit =
         match plant with
         | Mining -> drawMining c brand
         | Board -> drawBoard c brand
-        | Bottling -> drawBottling c brand)
+        | Bottling -> drawBottling c brand
+        | Sand -> drawSand c brand)
     banner c brand
     if sinceTable > 0.4 then
         renderTable ()
@@ -599,7 +751,7 @@ let rec frame () : unit =
 
 let choose (p: Plant) (id: string) : unit =
     select p
-    for other in [ "mining"; "board"; "bottling" ] do
+    for other in [ "mining"; "board"; "bottling"; "sand" ] do
         setAttr (Element.ofId other) "aria-pressed" (if other = id then "true" else "false")
     renderTable ()
 
@@ -607,6 +759,7 @@ let start () : unit =
     onClick (Element.ofId "mining") (fun () -> choose Mining "mining")
     onClick (Element.ofId "board") (fun () -> choose Board "board")
     onClick (Element.ofId "bottling") (fun () -> choose Bottling "bottling")
+    onClick (Element.ofId "sand") (fun () -> choose Sand "sand")
     onClick (Element.ofId "acknowledge") (fun () -> acknowledgeAll ())
     onClick (Element.ofId "provoke") (fun () -> faultAt <- t)
     onClick (Element.ofId "pause") (fun () ->

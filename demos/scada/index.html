@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SCADA — three plants — F# → WasmGC</title>
+  <title>SCADA — four plants — F# → WasmGC</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
   <link rel="stylesheet" href="../../runtime/ui.css">
   <script src="../../runtime/embed.js"></script>
@@ -41,8 +41,8 @@
   <header class="container">
     <nav><a href="../../index.html">← All Demos</a><span>F# → WasmGC</span></nav>
     <hgroup>
-      <h1>SCADA — three plants</h1>
-      <p>A control room written in F# and compiled to WebAssembly GC: an ore crushing circuit, a corrugated board line and a bottle washing and filling line.
+      <h1>SCADA — four plants</h1>
+      <p>A control room written in F# and compiled to WebAssembly GC: an ore crushing circuit, a corrugated board line, a bottle washing and filling line and a sand sorting plant.
          The pictures move with the process; every tag has limits, and the alarms follow ISA-18.2 (raised, acknowledged, returned, cleared) through
          <code>FSharp.Wasm.Telemetry</code>. A fault begins now and then; press “Provoke a fault” to see one at once. The values are a model, not a plant.</p>
     </hgroup>
@@ -55,6 +55,7 @@
       <button id="mining" aria-pressed="true">Ore crushing</button>
       <button id="board" aria-pressed="false">Corrugated board</button>
       <button id="bottling" aria-pressed="false">Bottling</button>
+      <button id="sand" aria-pressed="false">Sand sorting</button>
     </div>
 
     <div class="room">

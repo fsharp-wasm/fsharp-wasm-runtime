@@ -250,6 +250,17 @@ await demo('scada', async (page) => {
   const bottling = await rows();
   check('the bottling line: its own tags', bottling[1][0] === 'Lye bath' && /Bottle washing/.test(await text(page, '#clock')), JSON.stringify(bottling.map((r) => r[0])));
   check('no tag shows a negative speed', bottling.every((r) => !/^-/.test(r[1])), JSON.stringify(bottling));
+  await page.click('#sand');
+  await page.waitForTimeout(600);
+  const sand = await rows();
+  check('the sand sorting plant: its own tags', sand[0][0] === 'Feed rate' && sand[2][0] === 'Wash water' && /Sand sorting plant/.test(await text(page, '#clock')), JSON.stringify(sand.map((r) => r[0])));
+  // the plant was paused for the acknowledgement above: it runs again
+  if ((await text(page, '#pause')) === 'Resume') await page.click('#pause');
+  // a screen that blinds with wet clay: the water falls short and the screen draws more; the alarms say it in words
+  await page.click('#provoke');
+  await page.waitForFunction(() => [...document.querySelectorAll('#tags tr')].some((tr) => /Wash water|Screen current/.test(tr.children[0].textContent) && /(high|low)/.test(tr.children[2].textContent)), null, { timeout: 15000 }).catch(() => {});
+  const blinded = await rows();
+  check('the sand plant: a blinded screen raises its alarms, with words', blinded.some((r) => /Wash water|Screen current/.test(r[0]) && /(high|low)/.test(r[2])), JSON.stringify(blinded));
 });
 
 await demo('webgpu-direct', async (page) => {

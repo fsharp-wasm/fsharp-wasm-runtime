@@ -171,8 +171,8 @@ const ALL_DEMOS = [
     {
         name:   "scada",
         fsproj: "demos/scada/Scada.fsproj",
-        title:  "SCADA — three plants",
-        desc:   "A control room drawn from F#: an ore crushing circuit, a corrugated board line and a bottle washing and filling line, with animated process pictures, limits, and ISA-18.2 alarms.",
+        title:  "SCADA — four plants",
+        desc:   "A control room drawn from F#: an ore crushing circuit, a corrugated board line, a bottle washing and filling line and a sand sorting plant, with animated process pictures, limits, and ISA-18.2 alarms.",
     },
     {
         name:   "canvas-draw",
