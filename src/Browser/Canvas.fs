@@ -100,6 +100,8 @@ let jsAddColorStop (grad: Handle) (offset: float) (color: string) : unit = nativ
 let jsSetFillGradient (ctx: Handle) (grad: Handle) : unit = nativeOnly
 [<Import("setStrokeGradient",    "runtime/canvas.js")>]
 let jsSetStrokeGradient (ctx: Handle) (grad: Handle) : unit = nativeOnly
+[<Import("dropGradient",         "runtime/canvas.js")>]
+let jsDropGradient (grad: Handle) : unit = nativeOnly
 
 // ── text and pictures ────────────────────────────────────────────────────────
 [<Import("strokeText",      "runtime/canvas.js")>]
@@ -195,11 +197,30 @@ let createRadialGradient (Ctx ctx) x0 y0 r0 x1 y1 r1 = Grad (jsCreateRadialGradi
 let addColorStop (Grad g) offset color  = jsAddColorStop g offset color
 let setFillGradient (Ctx ctx) (Grad g)   = jsSetFillGradient ctx g
 let setStrokeGradient (Ctx ctx) (Grad g) = jsSetStrokeGradient ctx g
-/// A linear gradient with its stops: `linearGradient c 0.0 0.0 0.0 100.0 [ 0.0, "#fff"; 1.0, "#06c" ]`.
+/// A linear gradient with its stops: `linearGradient c 0.0 0.0 0.0 100.0 [ 0.0, "#fff"; 1.0, "#06c" ]`.  A gradient is a handle that lives until it is given back with `releaseGradient`: made in every
+/// frame and never released, it is a leak; `fillLinear`, `fillRadial` and `strokeLinear` set the style and give the handle back themselves.
 let linearGradient (c: Context2D) x0 y0 x1 y1 (stops: (float * string) list) =
     let g = createLinearGradient c x0 y0 x1 y1
     for (offset, color) in stops do addColorStop g offset color
     g
+/// Gives a gradient back.  The style it was set as keeps working: it holds the gradient, not the handle.
+let releaseGradient (Grad g) = jsDropGradient g
+/// The fill becomes a linear gradient with these stops (`[ 0.0, "#fff"; 1.0, "#06c" ]`) from (x0, y0) to (x1, y1); nothing is left to release.
+let fillLinear (c: Context2D) x0 y0 x1 y1 (stops: (float * string) list) =
+    let g = linearGradient c x0 y0 x1 y1 stops
+    setFillGradient c g
+    releaseGradient g
+/// The stroke becomes a linear gradient; as `fillLinear`.
+let strokeLinear (c: Context2D) x0 y0 x1 y1 (stops: (float * string) list) =
+    let g = linearGradient c x0 y0 x1 y1 stops
+    setStrokeGradient c g
+    releaseGradient g
+/// The fill becomes a radial gradient from the circle (x0, y0, r0) to the circle (x1, y1, r1); as `fillLinear`.
+let fillRadial (c: Context2D) x0 y0 r0 x1 y1 r1 (stops: (float * string) list) =
+    let g = createRadialGradient c x0 y0 r0 x1 y1 r1
+    for (offset, color) in stops do addColorStop g offset color
+    setFillGradient c g
+    releaseGradient g
 
 // ── text and pictures ────────────────────────────────────────────────────────
 let strokeText (Ctx ctx) text x y       = jsStrokeText ctx text x y

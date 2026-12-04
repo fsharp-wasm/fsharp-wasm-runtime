@@ -5,6 +5,8 @@ let nextId = 2; // 0 = nil, 1 = document.body
 export const save = (obj) => { const id = nextId++; store.set(id, obj); return id; };
 export const get  = (id)  => store.get(id);
 export const drop = (id)  => store.delete(id);
+/** How many handles are held: a program that makes a handle in every frame and never gives it back shows here as a count that grows. */
+export const handleCount = () => store.size;
 
 // The module's own linear memory (the `wasm:memory` imports of Browser.WasmMemory), for glue that moves bulk data
 // (a vertex buffer, a pixel block) without text in between. `boot` sets the instance once it exists; the buffer is

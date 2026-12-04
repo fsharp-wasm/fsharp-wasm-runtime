@@ -11,7 +11,7 @@ let width = 400.0
 let height = 300.0
 
 let background (c: Context2D) =
-    setFillGradient c (linearGradient c 0.0 0.0 0.0 height [ 0.0, "#1e3a8a"; 1.0, "#38bdf8" ])
+    fillLinear c 0.0 0.0 0.0 height [ 0.0, "#1e3a8a"; 1.0, "#38bdf8" ]
     fillRect c 0.0 0.0 width height
 
 /// An orange rounded rectangle, turned and with a shadow; `withState` puts the transform and the shadow back.

@@ -1,4 +1,4 @@
-import { save as store, get } from "./core.js";   // `save` is the canvas's own save() below
+import { save as store, get, drop } from "./core.js";   // `save` is the canvas's own save() below
 
 export const getContext2D  = (canvasId)              => { const c = get(canvasId); return c ? store(c.getContext("2d")) : 0; };
 export const fillRect      = (ctxId, x, y, w, h)    => { const ctx = get(ctxId); if (ctx) ctx.fillRect(x, y, w, h); };
@@ -57,6 +57,8 @@ export const createRadialGradient = (ctxId, x0, y0, r0, x1, y1, r1) => { const c
 export const addColorStop         = (gradId, offset, color)         => { const g = get(gradId); if (g) g.addColorStop(offset, color); };
 export const setFillGradient      = (ctxId, gradId)                 => { const ctx = get(ctxId), g = get(gradId); if (ctx && g) ctx.fillStyle = g; };
 export const setStrokeGradient    = (ctxId, gradId)                 => { const ctx = get(ctxId), g = get(gradId); if (ctx && g) ctx.strokeStyle = g; };
+// the style keeps the gradient itself, so the handle can go as soon as the style is set
+export const dropGradient         = (gradId)                        => { drop(gradId); };
 
 // ── text ─────────────────────────────────────────────────────────────────────
 export const strokeText      = (ctxId, text, x, y) => { const ctx = get(ctxId); if (ctx) ctx.strokeText(text, x, y); };
