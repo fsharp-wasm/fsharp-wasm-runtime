@@ -169,10 +169,23 @@ const ALL_DEMOS = [
         desc:   "Pure F# escape-time algorithm compiled to WasmGC, rendering to a 2D canvas.",
     },
     {
+        // The F# projects live in fsharp-wasm-scada (the HMI library, the alarms, the soft PLC); this repo holds the pages.  Built when a checkout is found next to this one (or FSHARP_WASM_SCADA_DIR).
         name:   "scada",
-        fsproj: "demos/scada/Scada.fsproj",
+        repo:   "fsharp-wasm-scada",
+        repoEnv: "FSHARP_WASM_SCADA_DIR",
+        project: "demos/Scada",
+        coreDir: "lib/fsharp-wasm-core",
         title:  "SCADA — four plants",
         desc:   "A control room drawn from F#: an ore crushing circuit, a corrugated board line, a bottle washing and filling line and a sand sorting plant, with animated process pictures, limits, and ISA-18.2 alarms.",
+    },
+    {
+        name:   "plc",
+        repo:   "fsharp-wasm-scada",
+        repoEnv: "FSHARP_WASM_SCADA_DIR",
+        project: "demos/Plc",
+        coreDir: "lib/fsharp-wasm-core",
+        title:  "PLC — Structured Text",
+        desc:   "A soft PLC for IEC 61131-3 Structured Text, compiled to WasmGC with the page: scan cycles, standard function blocks, process image, forcing, online change, and a supervisor that restarts a task that faults. It drives a sand sorting plant.",
     },
     {
         name:   "canvas-draw",
@@ -356,12 +369,15 @@ function compileDemos(compiler, demos) {
         try {
             execSync(cmd, { cwd: ROOT, stdio: "inherit", env });
         } catch {
-            console.error(`  ✗ ${demo.name} failed (compiler limitation — see above)`);
+            // the compiler writes what it can even when the program does not type check (a throw in place of the faulty expression): a module that is only half there is not served
+            rmSync(outDir, { recursive: true, force: true });
+            console.error(`  ✗ ${demo.name} did not compile — see above`);
             failed.push(demo.name);
         }
     }
     if (failed.length > 0) {
-        console.log(`\n⚠  ${failed.length} demo(s) need compiler fixes: ${failed.join(", ")}`);
+        console.error(`\n✗ ${failed.length} demo(s) did not compile: ${failed.join(", ")}`);
+        process.exit(1);
     }
 }
 

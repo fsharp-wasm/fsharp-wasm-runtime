@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PLC — Structured Text — F# → WasmGC</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="../../runtime/ui.css">
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-here="PLC"></script>
+  <style>
+    /* the pictures on the left, the controls on the right; under 60rem one below the other */
+    .room { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr); gap: var(--fw-space-6, 1.5rem); align-items: start; }
+    .bench { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: var(--fw-space-6, 1.5rem); align-items: start; margin-top: var(--fw-space-6, 1.5rem); }
+    @media (max-width: 60rem) { .room, .bench { grid-template-columns: 1fr; } }
+    canvas { display: block; width: 100%; height: auto; background: var(--fw-page); border: 1px solid var(--fw-line); border-radius: var(--fw-radius); }
+    canvas#plant { aspect-ratio: 960 / 420; }
+    canvas#trend { aspect-ratio: 960 / 190; margin-top: .75rem; }
+    .panel { display: grid; gap: 1rem; }
+    .panel h2, .bench h2 { font-size: 1rem; margin: 0 0 .5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .actions button { margin: 0; width: auto; }
+    .actions button.secondary, button.secondary { background: transparent; color: var(--fw-link); border: 1px solid var(--fw-line); }
+    button[aria-pressed="true"].secondary { background: var(--fw-primary); color: var(--fw-on-primary); border-color: var(--fw-primary); }
+    textarea#source { font-family: var(--fw-mono); font-size: .8rem; line-height: 1.45; min-height: 34rem; white-space: pre; overflow: auto; tab-size: 4; }
+    table { margin: 0; font-size: .85rem; }
+    th[scope="row"] { font-weight: 500; font-family: var(--fw-mono); font-size: .8rem; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 4.5rem; }
+    /* a long path wraps in its column, so that the value is never pushed out of the box */
+    .scroll table { width: 100%; }
+    .scroll th, .scroll td { padding: .3rem .6rem; }
+    .scroll th[scope="row"] { overflow-wrap: anywhere; }
+    .scroll th.num { text-align: right; }
+    .scroll { max-height: 22rem; overflow: auto; border: 1px solid var(--fw-line); border-radius: var(--fw-radius); }
+    .scroll thead th { position: sticky; top: 0; background: var(--fw-surface); }
+    /* the tone of a state always comes with its words: a colour alone says nothing to everyone */
+    .pill { display: inline-block; padding: .05rem .55rem; border-radius: 9999px; font-size: .75rem; font-weight: 600; white-space: nowrap;
+            --role: var(--fw-success); color: var(--role); background: color-mix(in srgb, var(--role) 14%, var(--fw-page)); border: 1px solid color-mix(in srgb, var(--role) 45%, var(--fw-page)); }
+    .pill.warn { --role: var(--fw-warning); }
+    .pill.alarm { --role: var(--fw-danger); }
+    ul.plain { margin: 0; padding: 0; list-style: none; font-size: .8rem; color: var(--fw-muted); }
+    ul.plain li { padding: .1rem 0; }
+    ul#problems code { color: var(--fw-danger); }
+    #verdict, #forceMsg, #why { margin: .5rem 0 0; font-size: .9rem; }
+    #why { color: var(--fw-danger); }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    .row select, .row input { margin: 0; }
+    .hint { font-size: .85rem; opacity: .75; }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav><a href="../../index.html">← All Demos</a><span>F# → WasmGC</span></nav>
+    <hgroup>
+      <h1>PLC — Structured Text</h1>
+      <p>A programmable controller in the language of CODESYS (IEC 61131-3 Structured Text), written in F# and compiled to WebAssembly GC together with this page. The program on the left
+         of the editor runs in scan cycles and drives a sand sorting plant through its process image; the task is a process under an Erlang-style supervisor. Change the text and
+         press <em>Download</em> while it runs: that is an online change, and the state is kept. Write or force a variable, press the emergency stop, jam the screen, or insert a fault
+         and watch the supervisor restart the task and give up. The plant is a model, not a plant.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+
+    <div class="room">
+      <div>
+        <canvas id="plant" width="960" height="420" role="img"
+                aria-label="Process picture of a sand sorting plant, drawn by an F# program: hopper, feeder belt, screen with wash water, three bunkers, settling pond with a drain valve, and the lamps of the controller's outputs. The same values are in the table below."></canvas>
+        <canvas id="trend" width="960" height="190" role="img"
+                aria-label="Trend of the last minute: hopper level, pond level and screen current, and the switching of the screen, feeder, pump and horn."></canvas>
+      </div>
+
+      <div class="panel">
+        <section>
+          <h2>Operator</h2>
+          <div class="actions">
+            <button id="start">Start</button>
+            <button id="stop" class="secondary">Stop</button>
+            <button id="estop" class="secondary" aria-pressed="false">Press the emergency stop</button>
+            <button id="jam" class="secondary" aria-pressed="false">Jam the screen</button>
+            <button id="pause" class="secondary" aria-pressed="false">Pause</button>
+          </div>
+        </section>
+        <section>
+          <h2>Controller <span id="mode"></span></h2>
+          <div class="actions">
+            <button id="run">Run</button>
+            <button id="halt" class="secondary">Stop</button>
+            <button id="reset" class="secondary">Reset (cold start)</button>
+          </div>
+          <p id="why" role="status" aria-live="polite"></p>
+          <ul id="tasks" class="plain" aria-label="Tasks"></ul>
+        </section>
+        <section>
+          <h2>Log</h2>
+          <ul id="log" class="plain" aria-label="The last events of the controller"></ul>
+        </section>
+      </div>
+    </div>
+
+    <div class="bench">
+      <section>
+        <h2><label for="source">Program (Structured Text)</label></h2>
+        <textarea id="source" spellcheck="false" autocomplete="off" aria-describedby="verdict problems">(* Sand sorting plant: the start-up sequence, the interlocks, and the level of the settling pond.
+   Edit it and press "Download": while the controller runs, that is an online change, and the state stays. *)
+VAR_GLOBAL
+    startBtn    AT %IX0.0 : BOOL;   (* momentary *)
+    stopBtn     AT %IX0.1 : BOOL;   (* momentary *)
+    eStopOk     AT %IX0.2 : BOOL;   (* normally closed: TRUE while the emergency stop is released *)
+    hopper      AT %IW1   : INT;    (* 0.1 % *)
+    pond        AT %IW2   : INT;    (* 0.1 % *)
+    current     AT %IW3   : INT;    (* screen motor, 0.1 A *)
+    screenMotor AT %QX0.0 : BOOL;
+    feeder      AT %QX0.1 : BOOL;
+    washPump    AT %QX0.2 : BOOL;
+    horn        AT %QX0.3 : BOOL;
+    drainValve  AT %QW2   : INT;    (* 0.1 % open *)
+END_VAR
+
+PROGRAM Sorting
+VAR
+    startEdge : R_TRIG;
+    request   : SR;                 (* the plant is asked to run *)
+    screenRun : TOF;                (* the screen runs on after the feed has stopped, to clear itself *)
+    screenUp  : TON;                (* the screen has come up to speed *)
+    overload  : TON;                (* too much current for too long *)
+    trip      : SR;
+    trips     : CTU;
+    beat1, beat2 : TON;             (* a clock of 1 s for the horn *)
+    pondLevel : PID;
+END_VAR
+    startEdge(CLK := startBtn);
+
+    overload(IN := screenMotor AND current > 500, PT := T#2s);
+    trip(SET1 := overload.Q OR NOT eStopOk, RESET := stopBtn AND eStopOk AND NOT overload.Q);
+    trips(CU := overload.Q, RESET := FALSE, PV := 999);
+
+    request(SET1 := startEdge.Q AND eStopOk AND NOT trip.Q1, RESET := stopBtn OR trip.Q1);
+
+    screenRun(IN := request.Q1, PT := T#4s);
+    screenMotor := screenRun.Q AND NOT trip.Q1;
+    screenUp(IN := screenMotor, PT := T#3s);
+    feeder := request.Q1 AND screenUp.Q AND hopper > 300 AND NOT trip.Q1;
+    washPump := screenMotor;
+
+    beat1(IN := NOT beat2.Q, PT := T#500ms);
+    beat2(IN := beat1.Q, PT := T#500ms);
+    horn := trip.Q1 AND beat1.Q;
+
+    (* the drain valve holds the pond at 50 %: it opens when the level is above, so the error is read the other way round *)
+    pondLevel(PV := 500.0, SP := INT_TO_REAL(pond), KP := 2.5, TI := T#8s, TD := T#0s, YMIN := 0.0, YMAX := 1000.0, MANUAL := FALSE, YMAN := 0.0, RESET := FALSE);
+    drainValve := REAL_TO_INT(pondLevel.Y);
+END_PROGRAM
+
+TASK Control (INTERVAL := T#100ms, PRIORITY := 1);
+PROGRAM Plc WITH Control : Sorting;</textarea>
+        <div class="actions" style="margin-top:.5rem">
+          <button id="download">Download</button>
+          <button id="fault" class="secondary">Insert a fault</button>
+          <button id="original" class="secondary">The original</button>
+        </div>
+        <p id="verdict" role="status" aria-live="polite"></p>
+        <ul id="problems" class="plain" aria-label="Mistakes of the text"></ul>
+      </section>
+
+      <section>
+        <h2>Watch</h2>
+        <div class="scroll">
+          <table>
+            <thead><tr><th scope="col">Variable</th><th scope="col">Type</th><th scope="col" class="num">Value</th><th scope="col">Address</th></tr></thead>
+            <tbody id="tags"></tbody>
+          </table>
+        </div>
+        <h2 style="margin-top:1rem"><label for="tag">Write or force</label></h2>
+        <div class="row">
+          <select id="tag" aria-label="Variable"></select>
+          <input id="value" type="text" value="TRUE" aria-label="Value" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="actions" style="margin-top:.5rem">
+          <button id="write" class="secondary">Write</button>
+          <button id="force">Force</button>
+          <button id="release" class="secondary">Release</button>
+          <button id="releaseAll" class="secondary">Release all</button>
+        </div>
+        <p id="forceMsg" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+    <p class="hint">The text is IEC 61131-3 Structured Text: INT wraps at 16 bits, a REAL is not an INT, TON, TOF, SR, R_TRIG, CTU and PID are the standard function blocks. The colours are those of the brand, read from the page.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    // `window.__instance`: the module, for the end-to-end test
+    window.__instance = await boot({ wasm: new URL("Plc.wasm", import.meta.url), entry: "start" });
+  </script>
+</body>
+</html>

@@ -23,6 +23,14 @@ const demo = async (name, body, args = []) => {
 };
 const text = (page, sel) => page.textContent(sel);
 
+/** How many handles the runtime holds (core.js).  A picture that makes one in every frame and never gives it back (a gradient) shows as a count that keeps growing: this is the growth over `ms`. */
+const handleGrowth = async (page, ms = 1500) => {
+  const count = () => page.evaluate(async () => (await import('/runtime/core.js')).handleCount());
+  const before = await count();
+  await page.waitForTimeout(ms);
+  return (await count()) - before;
+};
+
 /** What a canvas shows: a hash of its pixels, and how many colours there are (a graphics demo is judged by this). */
 const canvasLook = (page, id = 'gfx') => page.evaluate((id) => {
   const c = document.getElementById(id);
@@ -196,6 +204,75 @@ await demo('canvas-draw', async (page) => {
     near(await at(333, 233), [22, 163, 74]) && near(await at(350, 250), [255, 255, 255]), JSON.stringify([await at(333, 233), await at(350, 250)]));
 });
 
+await demo('plc', async (page) => {
+  const tags = () => page.$$eval('#tags tr', (trs) => Object.fromEntries(trs.map((tr) => [...tr.children].map((c) => c.textContent.trim())).map((r) => [r[0], r[2]])));
+  const mode = () => text(page, '#mode');
+  const outputs = async () => { const t = await tags(); return ['screenMotor', 'feeder', 'washPump', 'horn'].map((n) => t[n]).join(' '); };
+  const until = (fn, ms = 20000) => page.waitForFunction(fn, null, { timeout: ms });
+  // the program is compiled and runs: the globals and the members of the function blocks are in the watch table
+  await until(() => document.querySelectorAll('#tags tr').length > 20);
+  const first = await tags();
+  check('the controller runs the program that is in the editor', (await mode()) === 'RUN' && 'Plc.screenUp.ET' in first && 'eStopOk' in first, `${await mode()} ${Object.keys(first).length} tags`);
+  check('nothing starts by itself', (await outputs()) === 'FALSE FALSE FALSE FALSE', await outputs());
+  // start: the screen first, the feeder after the screen has run up (TON 3 s), the wash pump with the screen
+  await page.click('#start');
+  await until(() => document.body.innerText.includes('screenMotor') && [...document.querySelectorAll('#tags tr')].some((tr) => tr.children[0].textContent === 'screenMotor' && tr.children[2].textContent === 'TRUE'));
+  const early = await tags();
+  check('start: the screen and the wash pump come first, the feeder waits for the screen to run up', early.washPump === 'TRUE' && early.feeder === 'FALSE', JSON.stringify([early.screenMotor, early.feeder, early.washPump]));
+  await until(() => [...document.querySelectorAll('#tags tr')].some((tr) => tr.children[0].textContent === 'feeder' && tr.children[2].textContent === 'TRUE'), 15000);
+  check('then the feeder runs (TON, 3 s)', (await tags()).feeder === 'TRUE', await outputs());
+  // the pond is held by a PID: its valve opens when the pond is above the set point
+  await until(() => { const r = [...document.querySelectorAll('#tags tr')].find((tr) => tr.children[0].textContent === 'drainValve'); return r && Number(r.children[2].textContent) > 0; }, 15000);
+  check('the PID opens the drain valve above the set point', Number((await tags()).drainValve) > 0, String((await tags()).drainValve));
+  // the picture moves, and it is drawn in the colours of the brand
+  const look1 = await canvasLook(page, 'plant');
+  await page.waitForTimeout(800);
+  check('the picture is animated', (await canvasLook(page, 'plant')).h !== look1.h);
+  const grown = await handleGrowth(page);
+  check('the picture gives back what it takes: no handle is left behind by a frame (gradients)', grown <= 4, `${grown} handles more after 1.5 s`);
+  check('the trend has what to show', (await canvasLook(page, 'trend')).colours > 3, JSON.stringify(await canvasLook(page, 'trend')));
+  // a jam: the current rises, the program trips after 2 s, the screen and the feeder stop and the horn sounds until the stop button
+  await page.click('#jam');
+  await until(() => [...document.querySelectorAll('#tags tr')].some((tr) => tr.children[0].textContent === 'Plc.trips.CV' && tr.children[2].textContent === '1'), 15000);
+  const tripped = await tags();
+  check('a jam trips the program: screen and feeder off', tripped.screenMotor === 'FALSE' && tripped.feeder === 'FALSE', JSON.stringify([tripped.screenMotor, tripped.feeder, tripped['Plc.trips.CV']]));
+  await page.click('#jam');
+  // forcing: an output held over the program, and let go again
+  await page.selectOption('#tag', 'washPump');
+  await page.fill('#value', 'TRUE');
+  await page.click('#force');
+  await page.waitForTimeout(700);
+  check('a forced output holds over the program', (await tags()).washPump === 'TRUE' && /forced/.test(await text(page, '#tags')) && /forced/.test(await text(page, '#forceMsg')), await text(page, '#forceMsg'));
+  await page.click('#releaseAll');
+  await page.waitForTimeout(700);
+  check('release lets go', !/forced/.test(await text(page, '#tags')), await text(page, '#forceMsg'));
+  // a mistake in the text is reported with its place and nothing changes
+  const good = await page.inputValue('#source');
+  await page.fill('#source', good.replace('feeder := request.Q1', 'feeder := request.Q1 +'));
+  await page.click('#download');
+  check('a mistake is named with its line and column, and the controller goes on', /mistake/.test(await text(page, '#verdict')) && /\d+:\d+/.test(await text(page, '#problems')) && (await mode()) === 'RUN', await text(page, '#verdict') + ' ' + await text(page, '#problems'));
+  // an online change keeps the state: the counter of trips is still there after a new text is downloaded
+  await page.fill('#source', good.replace('T#3s', 'T#4s'));
+  await page.click('#download');
+  await page.waitForTimeout(500);
+  check('an online change keeps the state', /online change/.test(await text(page, '#log')) && (await tags())['Plc.trips.CV'] === '1', await text(page, '#log'));
+  // a fault: the task is restarted, faults again, and the supervisor gives up; the outputs go to their safe state
+  await page.click('#original');
+  await page.click('#fault');
+  await page.click('#download');
+  await until(() => document.getElementById('mode')?.textContent.trim() === 'FAILED', 15000);
+  const log = await text(page, '#log');
+  check('a program that faults: restarted, then the supervisor gives up (FAILED)', /restarted/.test(log) && /given up/.test(log) && /division by zero/i.test(log), log);
+  check('the outputs are in their safe state', (await outputs()) === 'FALSE FALSE FALSE FALSE', await outputs());
+  // reset, the original program, run: the plant can be started again
+  await page.click('#reset');
+  await page.click('#original');
+  await page.click('#download');
+  await page.click('#run');
+  await until(() => document.getElementById('mode')?.textContent.trim() === 'RUN');
+  check('reset, download and run: the controller is back', (await mode()) === 'RUN', await mode());
+});
+
 await demo('scada', async (page) => {
   const rows = () => page.$$eval('#tags tr', (trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim())));
   const attention = () => text(page, '#attention');
@@ -218,6 +295,8 @@ await demo('scada', async (page) => {
   const second = await rows();
   check('the readings move with time', second[1][1] !== first[1][1] || second[0][1] !== first[0][1], JSON.stringify([first[1], second[1]]));
   check('the picture is animated', (await canvasLook(page, 'plant')).h !== look1.h);
+  const grown = await handleGrowth(page);
+  check('the picture gives back what it takes: no handle is left behind by a frame (gradients)', grown <= 4, `${grown} handles more after 1.5 s`);
   // pause stops the clock
   await page.click('#pause');
   const c1 = await text(page, '#clock'); await page.waitForTimeout(1600); const c2 = await text(page, '#clock');
