@@ -13,9 +13,17 @@ await page.waitForSelector('.stage', { timeout: 20000 });
 const stage = () => page.locator('.stage');
 const win = (name) => page.locator('.win', { has: page.locator('.title', { hasText: name }) });
 const box = (loc) => loc.boundingBox();
+// drag a window by its title bar so that its top-left corner is at (x, y): what a person does to see two windows side by side
+const moveTo = async (loc, x, y) => {
+  const b = await box(loc), h = await box(loc.locator('.drag'));
+  await page.mouse.move(h.x + 40, h.y + 10); await page.mouse.down();
+  await page.mouse.move(h.x + 40 + (x - b.x), h.y + 10 + (y - b.y), { steps: 8 }); await page.mouse.up();
+};
 const skin = (name) => page.getByRole('button', { name, exact: true }).first().click().then(() => page.waitForTimeout(450));
 // the icon on the desktop may be under a window: the click is the DOM's own, as a person's would be on the visible one
 const openFromDesktop = (name) => page.locator('.dicon', { hasText: name }).evaluate((el) => el.click());
+// the apps of the system: five of the shell, nine programs of the platform that run as processes
+const APPS = 14;
 const near = (a, b, tolerance = 2) => Math.abs(a - b) <= tolerance;
 const closeAll = async () => { while (await page.locator('.win').count()) await page.locator('.win .ctl.close').first().evaluate((el) => el.click()); };
 
@@ -75,7 +83,7 @@ check('close removes the window', (await win('Notes').count()) === 0 && (await p
 
 // the start menu
 await page.locator('.launcher .start').click();
-check('the start menu opens with the apps', (await page.locator('.menu .tile').count()) === 5);
+check('the start menu opens with every app of the system', (await page.locator('.menu .tile').count()) === APPS);
 await page.locator('.menu .tile', { hasText: 'Primes' }).click();
 check('an app chosen in the menu opens, and the menu closes', (await win('Primes').count()) === 1 && (await page.locator('.menu').count()) === 0);
 await page.locator('.launcher .start').click();
@@ -118,6 +126,63 @@ check('Settings: dark appearance', (await stage().getAttribute('class')).include
 await settings.getByRole('button', { name: 'Dark' }).click();
 await closeAll();
 
+
+// ── processes: a hosted app is a program of its own under the kernel ──
+await openFromDesktop('Process lab');
+const lab = win('Process lab');
+await lab.locator('iframe.frame').waitFor({ timeout: 20000 });
+const state = () => lab.locator('.pstate').first().innerText();
+await page.waitForFunction(() => document.querySelector('.win .pstate')?.textContent === 'idle', null, { timeout: 20000 });
+check('a hosted app runs in a frame of its own, and its process says it is up', (await state()) === 'idle' && (await lab.locator('iframe.frame').getAttribute('src')).includes('probe.html?wasmos'));
+const labFrame = () => page.frameLocator('iframe.frame');
+for (let i = 0; i < 3; i++) await labFrame().locator('#count').click();
+check('the page counts in its own frame', (await labFrame().locator('#n').innerText()) === '3');
+
+await openFromDesktop('Task Manager');
+const tm = win('Task Manager');
+const lb = await box(lab);
+await moveTo(tm, lb.x + lb.width + 8, lb.y);
+const row = tm.locator('tbody tr', { hasText: 'Process lab' });
+const cell = (i) => row.locator('td').nth(i).innerText();
+await page.waitForFunction(() => [...document.querySelectorAll('.tasks-body tbody tr')].some((r) => r.textContent.includes('Process lab') && Number(r.children[3].textContent) >= 1), null, { timeout: 20000 });
+check('the Task Manager lists the process with its number, its state and what it has handled (the pings count)', Number(await cell(1)) > 0 && (await cell(2)) === 'idle' && Number(await cell(3)) >= 1, await row.innerText());
+check('an app of the shell is listed as in the shell', /in the shell/.test(await tm.locator('tbody tr', { hasText: 'Task Manager' }).innerText()));
+const pid0 = await cell(1);
+// A life that has handled a message (a ping) since it started.  A state that fails its owner twice in a row is not given back (the kernel's rule), so what is tested next has to wait for this.
+const settled = async () => {
+  const n = Number(await cell(3));
+  await page.waitForFunction((n) => [...document.querySelectorAll('.tasks-body tbody tr')].some((r) => r.textContent.includes('Process lab') && Number(r.children[3].textContent) > n), n, { timeout: 20000 });
+};
+
+// a trap ends the process, and its supervisor starts it again from the state the page handed over
+await labFrame().locator('#trap').click();
+await page.waitForFunction(() => [...document.querySelectorAll('.tasks-body tbody tr')].some((r) => r.textContent.includes('Process lab') && r.children[4].textContent === '1'), null, { timeout: 20000 });
+await labFrame().locator('#life').getByText('state restored: 3').waitFor({ timeout: 20000 });
+check('a trap: the process is started again with the same number, and the page has its count back', (await cell(1)) === pid0 && (await labFrame().locator('#n').innerText()) === '3');
+check('the kernel says what it did', /trapped/.test(await tm.locator('.events').innerText()) && /started again/.test(await tm.locator('.events').innerText()));
+
+// a page that stops answering: the watchdog ends it when the budget of its app has run out
+await page.waitForFunction(() => document.querySelector('.win .pstate')?.textContent === 'idle', null, { timeout: 20000 });
+await settled();
+await labFrame().locator('#hang').click();
+const hungAt = Date.now();
+await page.waitForFunction(() => [...document.querySelectorAll('.tasks-body tbody tr')].some((r) => r.textContent.includes('Process lab') && r.children[4].textContent === '2'), null, { timeout: 30000 });
+const ended = Date.now() - hungAt;
+await labFrame().locator('#life').getByText('state restored: 3').waitFor({ timeout: 20000 });
+check('a page that does not answer is ended by the watchdog within its budget and the next ping, and started again with its state', ended < 9000 && /did not answer in time/.test(await tm.locator('.events').innerText()), `${ended} ms`);
+console.log(`  (the watchdog ended the page that stopped answering after ${ended} ms; the budget of the Process lab is 3000 ms, the shell pings every 1000 ms)`);
+
+// the Task Manager can start a process again and end it
+await settled();
+const lives0 = await cell(4);
+await tm.getByRole('button', { name: 'Restart Process lab' }).click();
+await page.waitForFunction((n) => [...document.querySelectorAll('.tasks-body tbody tr')].some((r) => r.textContent.includes('Process lab') && Number(r.children[4].textContent) === n + 1), Number(lives0), { timeout: 20000 });
+await labFrame().locator('#life').getByText('state restored: 3').waitFor({ timeout: 20000 });
+check('Restart in the Task Manager ends the instance and starts it again with its state', (await labFrame().locator('#n').innerText()) === '3');
+await tm.getByRole('button', { name: 'End task Process lab' }).click();
+check('End task closes the window and its frame: the process is gone', (await win('Process lab').count()) === 0 && (await page.locator('iframe.frame').count()) === 0 && (await tm.locator('tbody tr', { hasText: 'Process lab' }).count()) === 0);
+await closeAll();
+
 // ── macOS ──
 await skin('macOS');
 check('macOS: a menu bar on top and a dock', (await stage().getAttribute('class')).includes('skin-macos') && (await page.locator('.topbar').boundingBox()).height > 20 && /File\s+Edit\s+View/.test(await page.locator(".topbar").innerText()));
@@ -140,7 +205,7 @@ check('Android: a status bar with the time, and a navigation bar', /\d\d:\d\d/.t
 await page.getByRole('button', { name: 'Home' }).click();
 check('Android: Home puts every window away and shows the home screen', (await page.locator('.win:visible').count()) === 0 && (await page.locator('.dicon').first().isVisible()));
 await page.getByRole('button', { name: 'All apps' }).click();
-check('Android: the app drawer opens', (await page.locator('.menu .tile').count()) === 5);
+check('Android: the app drawer opens', (await page.locator('.menu .tile').count()) === APPS);
 await page.locator('.menu .tile', { hasText: 'Primes' }).click();
 check('Android: an app from the drawer is in front', (await page.locator('.win:visible .title').innerText()) === 'Primes');
 await page.getByRole('button', { name: 'Recent apps' }).click();
@@ -155,7 +220,7 @@ await skin('Linux');
 const dockL = await box(page.locator('.launcher'));
 check('Linux: a top panel with Activities and a dock on the left', (await stage().getAttribute('class')).includes('skin-linux') && dockL.width < 80 && dockL.height > 400 && (await page.locator('.topbar .activities').count()) === 1);
 await page.locator('.topbar .activities').click();
-check('Linux: Activities shows the apps', (await page.locator('.menu .tile').count()) === 5 && /Activities/.test(await page.locator('.menu h3').innerText()));
+check('Linux: Activities shows the apps', (await page.locator('.menu .tile').count()) === APPS && /Activities/.test(await page.locator('.menu h3').innerText()));
 await page.locator('.menu .tile', { hasText: 'Notes' }).click();
 check('Linux: the window title is centred, the buttons are on the right', (await box(win('Notes').locator('.ctl.close'))).x > (await box(win('Notes').locator('.title'))).x);
 
@@ -167,7 +232,9 @@ check('changing the system in Settings keeps the windows', (await stage().getAtt
 
 // the screen is one element whose class says the system, and the windows are named for assistive technology
 check('the screen and the windows are named', /WasmOS, Windows skin/.test(await stage().getAttribute('aria-label')) && (await win('Notes').getAttribute('aria-label')) === 'Notes');
-check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
+// The one error that is meant: the trap of the Process lab (an uncaught WebAssembly.RuntimeError in the frame, which the browser reports as a page error, and the page agent reports to the shell).
+const unmeant = errors.filter((e) => e !== 'unreachable');
+check('no page errors but the trap that was made on purpose, once', unmeant.length === 0 && errors.length === 1, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();
 server.close();

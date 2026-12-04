@@ -391,8 +391,8 @@ function copyDemoPages(demos) {
         if (existsSync(srcPage)) {
             copyFileSync(srcPage, join(dstDir, "index.html"));
         }
-        // scripts that belong to the demo (a Web Worker's source) are served next to its page
-        for (const f of readdirSync(join(DEMOS, demo.name)).filter((f) => f.endsWith(".js"))) {
+        // scripts that belong to the demo (a Web Worker's source) and further pages (a program that WasmOS hosts, `probe.html`) are served next to its page
+        for (const f of readdirSync(join(DEMOS, demo.name)).filter((f) => f.endsWith(".js") || (f.endsWith(".html") && f !== "index.html"))) {
             copyFileSync(join(DEMOS, demo.name, f), join(dstDir, f));
         }
     }

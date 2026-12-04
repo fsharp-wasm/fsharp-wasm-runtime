@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Process lab — WasmOS</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <script src="../../runtime/frame.js"></script>
+  <style>
+    body { padding: 1rem; }
+    h1 { font-size: 1.15rem; margin: 0 0 .25rem; }
+    p { margin: .25rem 0 .75rem; font-size: .9rem; }
+    .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .75rem; }
+    button { margin: 0; }
+    output { display: block; font: 600 2.2rem/1.1 system-ui, sans-serif; margin: .25rem 0; }
+    small { color: var(--pico-muted-color); }
+  </style>
+</head>
+<body>
+  <h1>Process lab</h1>
+  <p>A page that WasmOS runs as a process of its own. What it counts is kept by the shell, and comes back after the process is started again.</p>
+  <output id="n" aria-live="polite">0</output>
+  <div class="row">
+    <button id="count">Count</button>
+    <button id="trap" class="secondary">Trap</button>
+    <button id="hang" class="contrast">Hang</button>
+  </div>
+  <small id="life">process started at <span id="t"></span></small>
+
+<script>
+  // The contract of a hosted page is `window.wasmos` (runtime/frame.js): `keep` says the state, `restore` takes it back, `onmessage` hears the shell.  Opened on its own (no `?wasmos`) the page just counts.
+  let n = 0, restored = false;
+  const out = document.getElementById("n");
+  const show = () => { out.textContent = String(n); };
+  const keep = () => { window.wasmos?.say({ type: "checkpoint", state: String(n) }); };
+  document.getElementById("t").textContent = new Date().toLocaleTimeString();
+  document.getElementById("count").onclick = () => { n++; show(); keep(); };
+  // a trap as a module has it: an uncaught WebAssembly.RuntimeError ends the process
+  document.getElementById("trap").onclick = () => setTimeout(() => { throw new WebAssembly.RuntimeError("unreachable"); });
+  // a page that stops answering: the shell asks it whether it is alive (a `ping`, a message like any other), and a handler that never settles is a page that hangs.  The watchdog ends the process when the
+  // budget of its app (3 s) has run out, and the supervisor starts it again.
+  let hung = false;
+  document.getElementById("hang").onclick = () => { hung = true; document.getElementById("life").textContent = "not answering the shell any more…"; };
+  if (window.wasmos) {
+    window.wasmos.keep = () => String(n);
+    window.wasmos.onmessage = () => (hung ? new Promise(() => {}) : undefined);
+    window.wasmos.restore = (state) => { n = Number(state) || 0; restored = true; show(); document.getElementById("life").append(" (state restored: " + n + ")"); };
+  }
+</script>
+</body>
+</html>

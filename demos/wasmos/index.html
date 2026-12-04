@@ -54,6 +54,15 @@
     .icon.app-primes { background: linear-gradient(#7e9bff, #4a55d9); }
     .icon.app-tasks { background: linear-gradient(#ff8a80, #d8453a); }
     .icon.app-settings { background: linear-gradient(#9aa4b2, #5d6674); }
+    .icon.app-scada { background: linear-gradient(#2fd1b0, #0f7a66); }
+    .icon.app-plc { background: linear-gradient(#ffb066, #d9650b); }
+    .icon.app-widget-editor { background: linear-gradient(#ff8fb1, #c93a74); }
+    .icon.app-accounting-grid { background: linear-gradient(#8fd3ff, #1f78c1); }
+    .icon.app-charts { background: linear-gradient(#b99bff, #6a3fd0); }
+    .icon.app-graphics-gallery { background: linear-gradient(#ffd86b, #c98a00); }
+    .icon.app-canvas-draw { background: linear-gradient(#7ee8a8, #1f9a5b); }
+    .icon.app-canvas-mandelbrot { background: linear-gradient(#5b6bff, #1b1f7a); }
+    .icon.app-probe { background: linear-gradient(#ff7a7a, #a91d2f); }
     .label { font-size: 12px; }
 
     /* windows */
@@ -182,6 +191,20 @@
     .result strong { display: block; font-size: 2rem; line-height: 1.1; }
     .tasks-body table { width: 100%; margin: 0; font-size: 13px; } .tasks-body th, .tasks-body td { padding: 6px 8px; background: transparent; border-color: var(--line); color: inherit; }
     .tasks-body .icon { width: 20px; height: 20px; font-size: 11px; border-radius: 6px; vertical-align: middle; }
+    .tasks-body .acts { white-space: nowrap; text-align: right; } .tasks-body .acts .btn + .btn { margin-left: 6px; }
+    .events { margin: 0; padding: 0 0 0 1rem; font-size: 12px; opacity: .8; } .events li { margin: 0; padding: 0; }
+
+    /* a hosted app: its page in a frame, and the state of its process */
+    .body.frame-body { position: relative; padding: 0; gap: 0; }
+    .frame { flex: 1; width: 100%; min-height: 0; border: 0; display: block; background: #fff; }
+    .overlay { position: absolute; inset: 0; display: grid; place-items: center; background: color-mix(in srgb, var(--win-bg) 80%, transparent); font-size: 13px; }
+    .body.stopped-body { align-items: center; justify-content: center; text-align: center; gap: 8px; }
+    .stopped-body p { max-width: 30ch; opacity: .7; font-size: 13px; }
+    .pstate { flex: none; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 500; background: rgba(127,127,127,.22); white-space: nowrap; }
+    .pstate.ok { background: rgba(46,160,67,.24); color: #1a7f37; } .stage.dark .pstate.ok { color: #56d364; }
+    .pstate.bad { background: rgba(215,58,73,.22); color: #cf222e; } .stage.dark .pstate.bad { color: #ff7b72; }
+    td.pstate { display: table-cell; background: transparent; padding: 6px 8px; border-radius: 0; font-size: inherit; }
+    .skin-macos .drag .pstate, .skin-linux .drag .pstate { display: none; }
   </style>
 </head>
 <body>
@@ -189,7 +212,8 @@
     <nav><a href="../../index.html">← All Demos</a><span>F# → WasmGC</span></nav>
     <hgroup>
       <h1>WasmOS</h1>
-      <p>One F# program, four systems. A small desktop — windows you drag, resize, minimise and maximise, a launcher, a menu, five apps — that is Windows, macOS, Android or a Linux desktop
+      <p>One F# program, four systems. A small desktop — windows you drag, resize, minimise and maximise, a launcher, a menu, five apps of its own and nine programs of the platform that run as processes under a kernel
+         (the Task Manager lists them; the Process lab can trap or hang, and the kernel ends it and starts it again) — that is Windows, macOS, Android or a Linux desktop
          with one click. The model is a pure function (it also runs under .NET and is tested there); the module states the DOM, and the page's CSS makes it look like each system.
          This is what the universal shell of <a href="https://github.com/fsharp-wasm/fsharp-wasm-embedded">fsharp-wasm-embedded</a> hosts: the same application in the chrome of the device it runs on.</p>
     </hgroup>

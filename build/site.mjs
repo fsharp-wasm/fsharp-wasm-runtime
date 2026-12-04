@@ -29,8 +29,9 @@ if (incomplete.length > 0) {
     process.exit(1);
 }
 
+// pages (a demo's own, and the programs that WasmOS hosts: `probe.html`), scripts and modules
 const deployable = (file) =>
-    file === "index.html" || file.endsWith(".js") || (file.endsWith(".wasm") && !/-(embedded|component)\.wasm$/.test(file));
+    file.endsWith(".html") || file.endsWith(".js") || (file.endsWith(".wasm") && !/-(embedded|component)\.wasm$/.test(file));
 
 // a demo this build skipped (its project is in another repository that was not checked out) keeps its committed files
 const carried = existsSync(join(SITE, "demos"))

@@ -17,6 +17,29 @@
     };
 
     document.head.append(el("link", { rel: "stylesheet", href: new URL("theme.css", own).href }));
+
+    // A page that WasmOS (fsharp-wasm-embedded) hosts as a process of its own (`?wasmos` in its address, inside a frame) is a small program with a contract: it says when it is up, answers the shell's
+    // messages by their number (so that the kernel knows it is alive: a page whose event loop is blocked does not answer, and the watchdog ends it), hands over the state a page keeps in `window.wasmos.keep`,
+    // and says when a module traps.  What a page does with a message (a `ping` is one: the shell asks whether it is alive) is its own business: `window.wasmos.onmessage`, which may return a promise.  The messages are JSON objects (`{ wasmos: 1, type, … }`); the page of the shell is the only one that is heard.
+    if (new URLSearchParams(location.search).has("wasmos") && window.parent !== window) {
+        const say = (m) => parent.postMessage({ wasmos: 1, ...m }, location.origin);
+        const os = (window.wasmos = { keep: () => "", restore: (_state) => {}, onmessage: (_m) => {}, say });
+        addEventListener("message", (e) => {
+            const m = e.data;
+            if (e.source !== parent || m?.wasmos !== 1) return;
+            if (m.type === "ask") say({ type: "snapshot", state: String(os.keep()) });
+            else if (m.type === "restore") os.restore(m.state);
+            else if (m.type === "message") {
+                // the shell numbers every message and hands out the next one when this is answered: a handler may be asynchronous, and one that never settles is a page that hangs (the watchdog ends it)
+                Promise.resolve().then(() => os.onmessage(m)).then(() => say({ type: "handled", seq: m.seq }), (e) => say({ type: "crashed", why: String(e) }));
+            }
+        });
+        const trapped = (why) => say({ type: "crashed", why: String(why) });
+        addEventListener("error", (e) => { if (e.error instanceof WebAssembly.RuntimeError) trapped(e.error.message); });
+        addEventListener("unhandledrejection", (e) => { if (e.reason instanceof WebAssembly.RuntimeError) trapped(e.reason.message); });
+        addEventListener("load", () => say({ type: "up" }));
+    }
+
     if (new URLSearchParams(location.search).has("embed") || window.top !== window.self) return;
 
     const links = [["Projects", "/projects"], ["Docs", "/docs"], ["Demos", "/demos"], ["Benchmarks", "/benchmarks"], ["Backend", "/backend"], ["Roadmap", "/docs/roadmap"]];
