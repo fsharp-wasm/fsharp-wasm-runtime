@@ -67,6 +67,9 @@ jobs:
       - name: Charts (ten million samples, a stream, five million points, candles; the science charts and the data graph; the pyramid against every sample)
         run: E2E_ROOT=site node tests/e2e/charts.mjs
 
+      - name: Plot (nine charts, the pointer, the legend, new data and its undo, a stream; a chart at rest draws nothing)
+        run: E2E_ROOT=site node tests/e2e/plot.mjs
+
       - name: Each demo's behaviour
         # tests/e2e/demos.mjs serves dist/ (a build with the compiler); here it is pointed at the committed site/
         run: node tests/e2e/demos.mjs

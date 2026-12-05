@@ -308,6 +308,15 @@ const ALL_DEMOS = [
         title:  "Charts — fsharp-wasm-graphics",
         desc:   "Ten million samples, a live stream, five million points as a density map and 200 000 candles, and the science charts: a scatter by value, a live histogram on the data graph, a field with contours and the data graph as a diagram. A frame costs the pixels, not the points.",
     },
+    {
+        // The charts of FSharp.Graphics.Plot on the data graph: nine charts on one canvas; new data, an undo and a stream slide the marks to their new places.
+        name:   "plot",
+        repo:   "fsharp-wasm-graphics",
+        repoEnv: "FSHARP_WASM_GRAPHICS_DIR",
+        project: "demo/FSharp.Graphics.Browser.Plot",
+        title:  "Plot — fsharp-wasm-graphics",
+        desc:   "Bars, lines, areas, scatter, bubbles, pie, donut, radar, gauges, funnel, treemap and waterfall from one declarative value, on the data graph: new data, an undo or a sample that arrives makes the chart slide to the new data.",
+    },
 ];
 
 /** The project directory of a demo: in this repository, or in the checkout of the repository it belongs to. */

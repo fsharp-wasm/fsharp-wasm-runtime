@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plot — fsharp-wasm-graphics</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    #tabs, #variants { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .6rem; }
+    #tabs button, #variants button, #actions button { width: auto; margin: 0; padding: .22rem .7rem; font-size: .85rem; }
+    #variants:empty { display: none; }
+    #actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin: 0 0 .6rem; }
+    #covers { margin: 0 0 .5rem; font-size: .9rem; opacity: .75; min-height: 2.8em; }
+    #gfx { display: block; width: 100%; height: min(68vh, 600px); min-height: 380px; border-radius: var(--pico-border-radius);
+           background: #0f172a; outline: none; touch-action: none; cursor: default; }
+    #gfx:focus-visible { box-shadow: 0 0 0 3px var(--pico-primary-focus); }
+    .readout { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; margin: .5rem 0 0; font-size: .85rem; font-variant-numeric: tabular-nums; }
+    .readout b { font-weight: 600; }
+    .hint { font-size: .85rem; opacity: .7; }
+  </style>
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-compact data-here="Plot"></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <a href="../../index.html">← All Demos</a>
+      <span>F# → WasmGC</span>
+    </nav>
+    <hgroup>
+      <h1>Plot — fsharp-wasm-graphics</h1>
+      <p>The charts of a report or a dashboard — bars, lines, areas, scatter and bubble, pie, donut, polar area, radar, gauge, funnel, treemap and waterfall —
+         described by one value and drawn by the scene graph onto one canvas. Every chart is a calc of the data graph: its numbers are columns of one document,
+         and an edit of them (new data, an undo, a sample that arrives) makes the chart slide to the new data: bars grow and shrink, dots move, a pie sweeps,
+         a line becomes an area. A chart that has arrived costs nothing.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+
+    <div id="tabs" role="tablist" aria-label="Charts"></div>
+    <p id="covers" aria-live="polite"></p>
+    <div id="variants" role="group" aria-label="Variants of the chart"></div>
+    <div id="actions">
+      <button id="mutate" type="button" title="Replace the numbers of the chart by others (M)">New data</button>
+      <button id="undo" type="button" class="outline" title="Take the last new data back (U)" disabled>Undo</button>
+      <span class="hint" id="edit">–</span>
+    </div>
+    <canvas id="gfx" tabindex="0" aria-label="Chart canvas"></canvas>
+    <div class="readout">
+      <span>Frame <b id="frame-ms">–</b> ms <small>(median of the last 120; 95th percentile <span id="frame-p95">–</span>)</small></span>
+    </div>
+    <p class="hint">Hover a chart for the card of the nearest mark. Click an item of the legend to switch a series off. Keys: <kbd>←</kbd> <kbd>→</kbd> charts,
+      <kbd>V</kbd> next variant, <kbd>M</kbd> new data, <kbd>U</kbd> undo. A frame is drawn while something moves or changed; a chart at rest draws nothing.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    import { mount } from "../../runtime/gfx.js";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("gfx");
+    const tabs = $("tabs");
+    const variants = $("variants");
+    const charts = [];                 // { id, title, covers } in the order the module announces them
+    let exports = null;
+
+    const select = (i) => {
+      [...tabs.children].forEach((b, j) => {
+        b.setAttribute("aria-selected", String(j === i));
+        b.classList.toggle("outline", j !== i);
+      });
+      const chart = charts[i];
+      if (!chart) return;
+      $("covers").textContent = chart.covers;
+      history.replaceState(null, "", `#${chart.id}`);
+    };
+
+    // the module names its charts, and tells what it does: the variants of the chart that is shown, what the last edit cost the data graph, what a frame costs
+    canvas.addEventListener("gfx", ({ detail: { kind, a, b } }) => {
+      if (kind.startsWith("tab:")) {
+        const i = charts.push({ id: kind.slice(4), title: a, covers: b }) - 1;
+        const button = Object.assign(document.createElement("button"), { type: "button", textContent: a });
+        button.setAttribute("role", "tab");
+        button.classList.add("outline");
+        button.addEventListener("click", () => { exports.select(i); canvas.focus(); });
+        tabs.appendChild(button);
+      } else if (kind === "selected") {
+        select(Number(a));
+        $("status").textContent = `Loaded: ${charts[Number(a)]?.title ?? ""}`;
+      } else if (kind === "variants") {
+        const names = a === "" ? [] : a.split("|");
+        variants.replaceChildren(...names.map((name, k) => {
+          const button = Object.assign(document.createElement("button"), { type: "button", textContent: name });
+          button.classList.toggle("outline", k !== Number(b));
+          button.setAttribute("aria-pressed", String(k === Number(b)));
+          button.addEventListener("click", () => { exports.variant(k); canvas.focus(); });
+          return button;
+        }));
+      } else if (kind === "undo") {
+        $("undo").disabled = Number(a) === 0;
+      } else if (kind === "edit") {
+        $("edit").textContent = `${a}: ${b}`;
+      } else if (kind === "stats") {
+        $("frame-ms").textContent = a;
+        $("frame-p95").textContent = b.split(" ")[0];
+      }
+    });
+
+    const requested = location.hash;
+    const instance = await boot({ wasm: new URL("PlotDemo.wasm", import.meta.url), entry: "start" });
+    if (instance) {
+      exports = instance.exports;
+      mount(instance, "gfx");
+      $("mutate").addEventListener("click", () => { exports.mutate(); canvas.focus(); });
+      $("undo").addEventListener("click", () => { exports.undo(); canvas.focus(); });
+      const pick = (hash) => { const i = charts.findIndex((c) => `#${c.id}` === hash); if (i >= 0) exports.select(i); };
+      pick(requested);
+      addEventListener("hashchange", () => pick(location.hash));
+      window.__plot = exports;
+    }
+  </script>
+</body>
+</html>
