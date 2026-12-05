@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mining control room — fsharp-wasm-scada</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="../../runtime/ui.css">
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-compact data-here="Mining control room"></script>
+  <style>
+    /* the control room is drawn on one canvas; it is a plant's screen, so it keeps its own dark theme in the light page, as a control room has */
+    #gfx { display: block; width: 100%; height: min(82vh, 860px); min-height: 480px; border-radius: var(--fw-radius, var(--pico-border-radius));
+           background: #0f172a; outline: none; touch-action: none; }
+    #gfx:focus-visible { box-shadow: 0 0 0 3px var(--pico-primary-focus); }
+    .hint { font-size: .85rem; opacity: .75; }
+  </style>
+</head>
+<body>
+  <header class="container">
+    <nav><a href="../../index.html">← All Demos</a><span>F# → WasmGC</span></nav>
+    <hgroup>
+      <h1>Mining control room</h1>
+      <p>The control room of a copper concentrator, written in F# and compiled to WebAssembly GC: an overview of the whole plant, one page for each area (crushing, milling, flotation,
+         thickening, utilities) with its process picture, instruments and the faceplate of the drive you pick, the alarm summary of ISA-18.2, trends and a simulator. The menu at the left
+         switches between the areas and shows how many alarms wait in each. The plant is a model (drives with their protections, control loops, a mass balance), not a real plant.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+    <canvas id="gfx" tabindex="0" aria-label="Control room of a copper concentrator: menu of the plant's areas at the left, the page of the area on show beside it"></canvas>
+    <p class="hint">Click an area in the menu (or press its number) to open its page; click a drive in a process picture for its faceplate. A red or amber row in the alarm strip waits for a person:
+      acknowledge it there or on the <em>Alarms</em> page. The drawing, the alarms and the plant are one F# program; JavaScript only forwards pointer, wheel, key and size events
+      (<code>runtime/gfx.js</code>). The plant's code is in <a href="https://github.com/fsharp-wasm/fsharp-wasm-scada">fsharp-wasm-scada</a>.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    import { mount } from "../../runtime/gfx.js";
+
+    const instance = await boot({ wasm: new URL("Mining.wasm", import.meta.url), entry: "start" });
+    // `window.__instance`: the module, for the end-to-end test (a canvas has no DOM to read: the module exports what the page shows as numbers)
+    if (instance) { window.__instance = instance; mount(instance, "gfx"); document.getElementById("status-banner").hidden = true; }
+  </script>
+</body>
+</html>

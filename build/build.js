@@ -179,6 +179,16 @@ const ALL_DEMOS = [
         desc:   "A control room drawn from F#: an ore crushing circuit, a corrugated board line, a bottle washing and filling line and a sand sorting plant, with animated process pictures, limits, and ISA-18.2 alarms.",
     },
     {
+        // The second control room of the same repository: one plant, many pages (an overview, five areas, alarms, trends, a simulator), the menu of the gui library's shell around them.
+        name:   "mining",
+        repo:   "fsharp-wasm-scada",
+        repoEnv: "FSHARP_WASM_SCADA_DIR",
+        project: "demos/Mining",
+        coreDir: "lib/fsharp-wasm-core",
+        title:  "Mining control room — fsharp-wasm-scada",
+        desc:   "The control room of a copper concentrator on one canvas: an overview of the whole plant, a page for each area with its process picture and drive faceplates, the ISA-18.2 alarm summary, trends and a simulator, switched from a menu that shows where alarms wait.",
+    },
+    {
         name:   "plc",
         repo:   "fsharp-wasm-scada",
         repoEnv: "FSHARP_WASM_SCADA_DIR",

@@ -70,6 +70,9 @@ jobs:
       - name: Plot (nine charts, the pointer, the legend, new data and its undo, a stream; a chart at rest draws nothing)
         run: E2E_ROOT=site node tests/e2e/plot.mjs
 
+      - name: Mining control room (nine pages by key and by click, the plant's clock, a fault injected and its alarm acknowledged)
+        run: E2E_ROOT=site node tests/e2e/mining.mjs
+
       - name: Each demo's behaviour
         # tests/e2e/demos.mjs serves dist/ (a build with the compiler); here it is pointed at the committed site/
         run: node tests/e2e/demos.mjs
