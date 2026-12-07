@@ -25,10 +25,16 @@ const b = await save('notes.txt', '', 'two\nlines');
 check('an empty mime type is text/plain: the file is saved all the same', b.name === 'notes.txt' && b.text === 'two\nlines', JSON.stringify(b));
 const c = await save('empty.json', 'application/json', '');
 check('an empty text is an empty file', c.name === 'empty.json' && c.text === '', JSON.stringify(c));
-// pick: the dialog opens on a click, the chosen file is read as UTF-8, a cancelled dialog calls nothing
+// pick: the dialog opens on a click, the chosen file is read as UTF-8, a cancelled dialog calls nothing.
+// One listener for the whole run: Playwright intercepts the dialog only while somebody listens, and a listener added by each `waitForEvent` is switched on asynchronously, so a click right behind it can open the real dialog.
+let chooserWanted = () => {};
+page.on('filechooser', (c) => chooserWanted(c));
 const pick = async (accept, file) => {
-  await page.evaluate((a) => { window.__picked = []; document.addEventListener('click', () => import('/runtime/files.js').then((m) => m.pick(a, (name, text) => window.__picked.push({ name, text }))), { once: true }); }, accept);
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.mouse.click(5, 5)]);
+  // the module is loaded before the click: the dialog must open in the click itself, while the page's transient activation is there, not after a load that the click started
+  await page.evaluate(async (a) => { const m = await import('/runtime/files.js'); window.__picked = []; document.addEventListener('click', () => m.pick(a, (name, text) => window.__picked.push({ name, text })), { once: true }); }, accept);
+  const opened = new Promise((resolve) => { chooserWanted = resolve; });
+  await page.mouse.click(5, 5);
+  const chooser = await opened;
   const offered = await chooser.element().evaluate((i) => i.accept);
   if (file) await chooser.setFiles(file);
   await page.waitForTimeout(200);
