@@ -120,10 +120,11 @@ val readText  : (string -> unit) -> (string -> unit) -> unit
 
 ## Browser.Files
 
-Hand a text to the person as a file (a download). Call it from a click handler: the browser saves or asks by its own rules.
+Hand a text to the person as a file (a download), and take a text file that the person chooses. Call both from a click handler: the browser saves or asks by its own rules.
 
 ```fsharp
-val download : string -> string -> string -> unit   // file name, mime type ("" is text/plain), text
+val download : string -> string -> string -> unit              // file name, mime type ("" is text/plain), text
+val pick     : string -> (string -> string -> unit) -> unit    // what the dialog offers (".json"; "" is every file), then file name and text; not called when the dialog is cancelled
 ```
 
 ## Browser.Location

@@ -25,6 +25,23 @@ const b = await save('notes.txt', '', 'two\nlines');
 check('an empty mime type is text/plain: the file is saved all the same', b.name === 'notes.txt' && b.text === 'two\nlines', JSON.stringify(b));
 const c = await save('empty.json', 'application/json', '');
 check('an empty text is an empty file', c.name === 'empty.json' && c.text === '', JSON.stringify(c));
+// pick: the dialog opens on a click, the chosen file is read as UTF-8, a cancelled dialog calls nothing
+const pick = async (accept, file) => {
+  await page.evaluate((a) => { window.__picked = []; document.addEventListener('click', () => import('/runtime/files.js').then((m) => m.pick(a, (name, text) => window.__picked.push({ name, text }))), { once: true }); }, accept);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.mouse.click(5, 5)]);
+  const offered = await chooser.element().evaluate((i) => i.accept);
+  if (file) await chooser.setFiles(file);
+  await page.waitForTimeout(200);
+  return { offered, picked: await page.evaluate(() => window.__picked) };
+};
+const doc = '{"title":"Grüße €","nodes":[]}';
+const d = await pick('.json,application/json', { name: 'sign-in.json', mimeType: 'application/json', buffer: Buffer.from(doc, 'utf8') });
+check('pick: the dialog is asked for what was given', d.offered === '.json,application/json', d.offered);
+check('pick: the chosen file comes back with its name and its text as UTF-8', d.picked.length === 1 && d.picked[0].name === 'sign-in.json' && d.picked[0].text === doc, JSON.stringify(d.picked));
+const e = await pick('', { name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) });
+check('pick: an empty file is an empty text', e.picked.length === 1 && e.picked[0].text === '', JSON.stringify(e.picked));
+const f = await pick('', null);
+check('pick: a dialog that is left without a file calls nothing', f.picked.length === 0, JSON.stringify(f.picked));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();

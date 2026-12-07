@@ -1,4 +1,4 @@
-/// Browser.Files — hand a text to the person as a file (a download).
+/// Browser.Files — hand a text to the person as a file (a download), and take a text file that the person chooses.
 ///
 /// The browser saves or asks by its own rules, so a call needs a user gesture (a click handler) to be allowed to.
 module Browser.Files
@@ -11,3 +11,11 @@ let private jsDownload (fileName: string) (mimeType: string) (text: string) : un
 /// Save `text` as a file called `fileName` (`mimeType`, e.g. "text/html"; "" is "text/plain").
 let download (fileName: string) (mimeType: string) (text: string) : unit =
     jsDownload fileName mimeType text
+
+[<Import("pick", "runtime/files.js")>]
+let private jsPick (accept: string) (onFile: string -> string -> unit) : unit = nativeOnly
+
+/// Ask the person for a file with the browser's own dialog and read it as text: `onFile fileName text`.  `accept` is what the dialog offers
+/// (".json,application/json"; "" offers every file).  Nothing is called when the dialog is cancelled.
+let pick (accept: string) (onFile: string -> string -> unit) : unit =
+    jsPick accept onFile
