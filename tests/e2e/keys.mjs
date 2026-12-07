@@ -21,10 +21,11 @@ const heard = await page.evaluate(async () => {
     const log = [];
     const exports = { onResize: noop, onPointer: noop, onWheel: noop, frame: noop, onKey: (kind) => log.push(`key${kind}:${pendingKey()}`) };
     if (withText) exports.onText = () => log.push(`text:${pendingKey()}`);
+    if (withText === 'editor') { exports.onModifiers = (m) => log.push(`mods:${m}`); exports.onChord = () => log.push(`chord:${pendingKey()}`); exports.onPointer = (k, x, y, b) => log.push(`pointer${k}`); }
     const stop = mount({ exports }, canvas.id);
     const press = (init) => { canvas.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })); };
     const release = (init) => { canvas.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, cancelable: true, ...init })); };
-    steps(press, release);
+    steps(press, release, canvas);
     stop();
     return log;
   };
@@ -44,8 +45,22 @@ const heard = await page.evaluate(async () => {
     press({ key: 'Dead' });
     press({ key: 'z', ctrlKey: true });                                         // the editing shortcuts are the module's
   });
+  // an editor: the modifier keys are told when they change, before the event that carries them, and its chords are sent as chords
+  const editor = run('editor', (press, release, canvas) => {
+    press({ key: 'c', ctrlKey: true });                                         // Ctrl+C: the state first, then the chord
+    release({ key: 'c', ctrlKey: true });
+    press({ key: 'A', ctrlKey: true, shiftKey: true });                         // Ctrl+Shift+A
+    press({ key: '+', metaKey: true }); press({ key: '-', ctrlKey: true }); press({ key: '0', ctrlKey: true });
+    press({ key: 'f', ctrlKey: true });                                         // Ctrl+F is the browser's: not a chord
+    press({ key: 'c', ctrlKey: true, altKey: true });                           // Ctrl+Alt+C: not a chord
+    press({ key: 'z', ctrlKey: true });                                         // Ctrl+Z stays Undo
+    press({ key: ' ', code: 'Space' });                                         // the space bar is held: bit 8
+    release({ key: ' ', code: 'Space' });
+    canvas.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, shiftKey: true, clientX: 5, clientY: 5 }));      // Shift on a pointer event
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -100 }));      // a pinch is a wheel with Ctrl
+  });
   const without = run(false, (press, release) => { press({ key: 'H' }); release({ key: 'H' }); press({ key: '.' }); });
-  return { withText, without };
+  return { withText, without, editor };
 });
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -56,6 +71,9 @@ check('with onText: the characters are text, a key up of them is not sent, the o
 check('Alt+F, Ctrl+C, Cmd+C and Ctrl+Alt+C (no AltGr) are the browser\'s: nothing is sent',
   !heard.withText.some((s) => /f$|c$|C$/.test(s)));
 check('without onText every key is a key, as before', same(heard.without, ['key0:H', 'key1:H', 'key0:.']), JSON.stringify(heard.without));
+check('an editor is told the modifier keys when they change, before the event that carries them, and gets its chords as chords (the others stay the browser\'s)',
+  same(heard.editor, ['mods:2', 'chord:Ctrl+C', 'mods:3', 'chord:Ctrl+Shift+A', 'mods:2', 'chord:Ctrl+Plus', 'chord:Ctrl+Minus', 'chord:Ctrl+0', 'mods:6', 'mods:2', 'key0:Undo',
+                         'mods:8', 'key0: ', 'mods:0', 'key1: ', 'mods:1', 'pointer2', 'mods:2']), JSON.stringify(heard.editor));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();
