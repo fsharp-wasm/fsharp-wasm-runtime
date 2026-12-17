@@ -434,7 +434,7 @@ if ((await fetch(`${base}/demos/accounting-grid/index.html`)).ok)
 // events at canvas coordinates and judged by what the canvas shows.  Skipped when this build did not include it.
 if ((await fetch(`${base}/demos/widget-editor/index.html`)).ok)
   await demo('widget-editor', async (page) => {
-    // the canvas (720 px) has to fit the viewport below the page's bar and heading, or the page scrolls when it takes the focus and the coordinates measured here are stale
+    // the canvas (760 px) has to fit the viewport below the page's bar and heading, or the page scrolls when it takes the focus and the coordinates measured here are stale
     await page.setViewportSize({ width: 1280, height: 1200 });
     await page.waitForTimeout(500);
     const box = await page.locator('#gfx').boundingBox();
@@ -444,17 +444,17 @@ if ((await fetch(`${base}/demos/widget-editor/index.html`)).ok)
 
     const first = await look();
     check('the interface is painted', first.colours > 8, `${first.colours} colours`);
-    await changed('Label from the palette is added', () => page.mouse.click(...at(95, 179)));
+    await changed('Label from the palette is added', () => page.mouse.click(...at(116, 143)));
     await changed('the selected button is dragged', async () => {
-      await page.mouse.move(...at(378, 293)); await page.mouse.down();
-      await page.mouse.move(...at(520, 450), { steps: 8 }); await page.mouse.up();
+      await page.mouse.move(...at(574, 490)); await page.mouse.down();
+      await page.mouse.move(...at(650, 545), { steps: 8 }); await page.mouse.up();
     });
-    await changed('preview hides the editing chrome', () => page.mouse.click(...at(906, 26)));
-    await changed('preview is left again', () => page.mouse.click(...at(906, 26)));
-    await changed('Export F# shows the generated code', () => page.mouse.click(...at(1018, 26)));
-    await page.mouse.click(...at(1018, 26)); await page.waitForTimeout(200);
+    await changed('preview hides the editing chrome', () => page.mouse.click(...at(1092, 22)));
+    await changed('preview is left again', () => page.mouse.click(...at(1092, 22)));
+    await changed('the code button shows the generated F#', () => page.mouse.click(...at(1058, 22)));
+    await page.mouse.click(...at(1058, 22)); await page.waitForTimeout(200);
     await changed('typing in the inspector edits the element', async () => {
-      await page.mouse.click(...at(1055, 137)); await page.waitForTimeout(150);
+      await page.mouse.click(...at(1040, 244)); await page.waitForTimeout(150);
       for (const ch of 'ok') { await page.keyboard.press(ch); await page.waitForTimeout(40); }
     });
     check('the canvas keeps the focus while typing', await page.evaluate(() => document.activeElement?.id === 'gfx'));

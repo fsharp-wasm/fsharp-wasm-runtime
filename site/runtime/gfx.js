@@ -8,6 +8,10 @@
  * `mount(instance, canvasId)` is the other direction: it forwards pointer, wheel, key and size events to the exports of
  * the module (`onResize`, `onPointer`, `onWheel`, `onKey`, `frame`) and runs the frame loop.  A module that also exports `onText` is told what a person types
  * as text (the character, with the layout, Shift, Caps Lock, AltGr and accents applied; read it with `pendingKey`) and gets the other keys as keys.
+ * A module that exports `onModifiers(mask)` is told which of Shift (1), Ctrl or Cmd (2), Alt (4) and the space bar (8) are held, whenever that changes and before the pointer,
+ * wheel or key event that carries it: an editor needs it for Shift-click, Alt-drag and Ctrl-wheel, and a pointer event of the platform does not say it.  A module that exports
+ * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, G, K, O, S, V, X, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
+ * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
  */
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -186,18 +190,32 @@ export function mount(instance, canvasId) {
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
         canvas.focus(); canvas.setPointerCapture(e.pointerId);
-        const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
+        sync(e); const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
     });
-    canvas.addEventListener("pointerup", (e) => { const [x, y] = pos(e); ex.onPointer(1, x, y, e.button); });
-    canvas.addEventListener("pointermove", (e) => { const [x, y] = pos(e); ex.onPointer(2, x, y, e.button); });
+    canvas.addEventListener("pointerup", (e) => { sync(e); const [x, y] = pos(e); ex.onPointer(1, x, y, e.button); });
+    canvas.addEventListener("pointermove", (e) => { sync(e); const [x, y] = pos(e); ex.onPointer(2, x, y, e.button); });
     canvas.addEventListener("pointerleave", (e) => { const [x, y] = pos(e); ex.onPointer(3, x, y, e.button); });
     // The module is told the wheel in notches, as the desktop hosts tell it (positive Y is up, positive X is right): a browser says pixels (about 100 to a notch), or lines (3 to
     // a notch), or pages, and its positive Y is down.  Raw pixels made a widget scroll by thousands of pixels a notch, and the wrong way.
     canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
+        sync(e);
         const notch = e.deltaMode === 1 ? 3 : e.deltaMode === 2 ? 0.1 : 100;
         ex.onWheel(e.deltaX / notch, -e.deltaY / notch);
     }, { passive: false });
+
+    // The modifier keys, for a module that wants them (see the header): the state is read off every event that has it, and sent when it differs from the last one told.
+    let mods = 0;
+    let space = false;
+    const sync = (e) => {
+        if (!ex.onModifiers) return;
+        const m = (e.shiftKey ? 1 : 0) | (e.ctrlKey || e.metaKey ? 2 : 0) | (e.altKey ? 4 : 0) | (space ? 8 : 0);
+        if (m !== mods) { mods = m; ex.onModifiers(m); }
+    };
+    canvas.addEventListener("blur", () => { space = false; if (mods) { mods = 0; ex.onModifiers?.(0); } });
+    // A middle button is a pan, and the browser's own scrolling by it, and its menu on the right button, stay out of an editor's way.
+    canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && ex.onModifiers) e.preventDefault(); });
+    canvas.addEventListener("contextmenu", (e) => { if (ex.onChord) e.preventDefault(); });
 
     // The editing shortcuts a module can own, under the toolkit's key names: Ctrl/Cmd+Z is "Undo", Ctrl/Cmd+Y and Ctrl/Cmd+Shift+Z are "Redo" (a key down only).  Every other chord
     // with Ctrl, Cmd or Alt is the browser's and is left alone.
@@ -205,6 +223,13 @@ export function mount(instance, canvasId) {
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return null;
         const k = e.key.toLowerCase();
         return k === "z" ? (e.shiftKey ? "Redo" : "Undo") : k === "y" ? "Redo" : null;
+    };
+    // The chords of an editor, for a module that exports `onChord`: Ctrl or Cmd with a letter of the list, a digit of the zoom, plus or minus.
+    const chord = (e) => {
+        if (!ex.onChord || !(e.ctrlKey || e.metaKey) || e.altKey) return null;
+        const k = e.key.toLowerCase();
+        const name = k.length === 1 && "acdgkosvx".includes(k) ? k.toUpperCase() : "012".includes(k) && k.length === 1 ? k : k === "+" || k === "=" ? "Plus" : k === "-" ? "Minus" : null;
+        return name && `Ctrl+${e.shiftKey ? "Shift+" : ""}${name}`;
     };
     // Text is what a person typed, as the platform made it: the layout, Shift, Caps Lock, an accent or a dead key are applied in `e.key`, which is then one character ("H", "@", "ß", "é").
     // AltGr (Ctrl+Alt on Windows, which says so in AltGraph) and Option (macOS, with Alt alone) make characters too: on a German keyboard @ { } [ ] \\ | ~ and the euro sign.  Every other chord
@@ -219,8 +244,12 @@ export function mount(instance, canvasId) {
     // kind: 0 down, 1 up.  A module that exports `onText` is sent the characters as text (a key down only, nothing on the way up) and the other keys as keys; one that does not,
     // gets every key as a key, as it always did.
     const onKey = (kind) => (e) => {
+        if (e.code === "Space") space = kind === 0;
+        sync(e);
         const name = shortcut(e);
         if (name) { if (kind === 0) { key = name; ex.onKey(0); e.preventDefault(); } return; }
+        const c = chord(e);
+        if (c) { if (kind === 0) { key = c; ex.onChord(); e.preventDefault(); } return; }
         if (ex.onText && isText(e)) { if (kind === 0) { key = e.key; ex.onText(); e.preventDefault(); } return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         key = e.key;
