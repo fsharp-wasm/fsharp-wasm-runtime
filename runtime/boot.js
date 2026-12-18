@@ -27,6 +27,7 @@ import * as timingModule    from "./timing.js";
 import * as indexeddbModule from "./indexeddb.js";
 import * as gpuModule       from "./gpu.js";
 import * as clipboardModule from "./clipboard.js";
+import * as audioModule from "./audio.js";
 import * as filesModule from "./files.js";
 import * as locationModule  from "./location.js";
 import * as pointerModule   from "./pointer.js";
@@ -95,6 +96,7 @@ function imports() {
         "runtime/indexeddb.js":  indexeddbModule,
         "runtime/gpu.js":        gpuModule,
         "runtime/clipboard.js":  clipboardModule,
+        "runtime/audio.js":      audioModule,
         "runtime/files.js":      filesModule,
         "runtime/location.js":   locationModule,
         "runtime/pointer.js":    pointerModule,
