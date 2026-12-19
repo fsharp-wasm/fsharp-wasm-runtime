@@ -63,6 +63,37 @@ const heard = await page.evaluate(async () => {
   return { withText, without, editor };
 });
 
+// a module that answers `onKey` with 0 leaves the key to the browser, one that answers nothing takes it (as before), and `onBlur` is called when the canvas loses the focus
+const taken = await page.evaluate(async () => {
+  const { mount, pendingKey } = await import('/runtime/gfx.js');
+  const noop = () => {};
+  let n = 200;
+  const make = (extra) => {
+    const canvas = document.createElement('canvas');
+    canvas.id = `gfx${n++}`; canvas.width = canvas.height = 100;
+    document.body.append(canvas);
+    const stop = mount({ exports: { onResize: noop, onPointer: noop, onWheel: noop, frame: noop, ...extra } }, canvas.id);
+    return { canvas, stop };
+  };
+  const prevented = (canvas, kind, key) => !canvas.dispatchEvent(new KeyboardEvent(kind, { bubbles: true, cancelable: true, key }));
+  const legacy = make({ onKey: noop });
+  const picky = make({ onKey: () => (pendingKey() === 'ArrowLeft' ? 1 : 0) });
+  const blurs = [];
+  const game = make({ onKey: noop, onBlur: () => blurs.push('blur') });
+  const out = {
+    legacyTab: prevented(legacy.canvas, 'keydown', 'Tab'),
+    pickyLeft: prevented(picky.canvas, 'keydown', 'ArrowLeft'),
+    pickyLeftUp: prevented(picky.canvas, 'keyup', 'ArrowLeft'),
+    pickyTab: prevented(picky.canvas, 'keydown', 'Tab'),
+    pickyEscape: prevented(picky.canvas, 'keydown', 'Escape'),
+  };
+  game.canvas.dispatchEvent(new FocusEvent('blur'));
+  game.canvas.dispatchEvent(new FocusEvent('blur'));
+  out.blurs = blurs;
+  legacy.stop(); picky.stop(); game.stop();
+  return out;
+});
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 check('with onText: the characters are text, a key up of them is not sent, the other keys are keys',
   same(heard.withText, ['text:H', 'text:.', 'text:?', 'text:"', 'text:ä', 'text:ß', 'text:é', 'text:€', 'text:@', 'text:{',
@@ -74,6 +105,10 @@ check('without onText every key is a key, as before', same(heard.without, ['key0
 check('an editor is told the modifier keys when they change, before the event that carries them, and gets its chords as chords (the others stay the browser\'s)',
   same(heard.editor, ['mods:2', 'chord:Ctrl+C', 'mods:3', 'chord:Ctrl+Shift+A', 'mods:2', 'chord:Ctrl+Plus', 'chord:Ctrl+Minus', 'chord:Ctrl+0', 'mods:6', 'mods:2', 'key0:Undo',
                          'mods:8', 'key0: ', 'mods:0', 'key1: ', 'mods:1', 'pointer2', 'mods:2']), JSON.stringify(heard.editor));
+check('a module that answers onKey with a number takes the keys it says (1) and leaves the others (0) to the browser: Tab and Escape are not swallowed',
+  taken.pickyLeft && taken.pickyLeftUp && !taken.pickyTab && !taken.pickyEscape, JSON.stringify(taken));
+check('a module that answers nothing still takes every key, Tab too', taken.legacyTab, JSON.stringify(taken));
+check('onBlur is called each time the canvas loses the focus', same(taken.blurs, ['blur', 'blur']), JSON.stringify(taken.blurs));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();

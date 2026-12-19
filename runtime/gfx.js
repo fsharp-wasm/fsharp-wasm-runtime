@@ -12,6 +12,9 @@
  * wheel or key event that carries it: an editor needs it for Shift-click, Alt-drag and Ctrl-wheel, and a pointer event of the platform does not say it.  A module that exports
  * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, G, K, O, S, V, X, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
+ * A key is the module's by default (the browser's action for it is prevented).  An `onKey` that returns a number says whether it took the key: 0 leaves it to the browser (Tab moves
+ * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
+ * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
  */
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -212,7 +215,7 @@ export function mount(instance, canvasId) {
         const m = (e.shiftKey ? 1 : 0) | (e.ctrlKey || e.metaKey ? 2 : 0) | (e.altKey ? 4 : 0) | (space ? 8 : 0);
         if (m !== mods) { mods = m; ex.onModifiers(m); }
     };
-    canvas.addEventListener("blur", () => { space = false; if (mods) { mods = 0; ex.onModifiers?.(0); } });
+    canvas.addEventListener("blur", () => { space = false; ex.onBlur?.(); if (mods) { mods = 0; ex.onModifiers?.(0); } });
     // A middle button is a pan, and the browser's own scrolling by it, and its menu on the right button, stay out of an editor's way.
     canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && ex.onModifiers) e.preventDefault(); });
     canvas.addEventListener("contextmenu", (e) => { if (ex.onChord) e.preventDefault(); });
@@ -253,8 +256,8 @@ export function mount(instance, canvasId) {
         if (ex.onText && isText(e)) { if (kind === 0) { key = e.key; ex.onText(); e.preventDefault(); } return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         key = e.key;
-        ex.onKey(kind);
-        e.preventDefault();
+        // a module that answers with a number says whether the key was its own; one that answers nothing takes every key, as it always did
+        if (ex.onKey(kind) !== 0) e.preventDefault();
     };
     canvas.addEventListener("keydown", onKey(0));
     canvas.addEventListener("keyup", onKey(1));
