@@ -87,6 +87,11 @@ const taken = await page.evaluate(async () => {
     pickyTab: prevented(picky.canvas, 'keydown', 'Tab'),
     pickyEscape: prevented(picky.canvas, 'keydown', 'Escape'),
   };
+  const wheel = (c) => !c.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
+  const scrolls = make({ onKey: noop, onWheel: () => 0 });
+  out.wheelLeft = wheel(scrolls.canvas);
+  out.wheelTaken = wheel(legacy.canvas);
+  scrolls.stop();
   game.canvas.dispatchEvent(new FocusEvent('blur'));
   game.canvas.dispatchEvent(new FocusEvent('blur'));
   out.blurs = blurs;
@@ -108,6 +113,7 @@ check('an editor is told the modifier keys when they change, before the event th
 check('a module that answers onKey with a number takes the keys it says (1) and leaves the others (0) to the browser: Tab and Escape are not swallowed',
   taken.pickyLeft && taken.pickyLeftUp && !taken.pickyTab && !taken.pickyEscape, JSON.stringify(taken));
 check('a module that answers nothing still takes every key, Tab too', taken.legacyTab, JSON.stringify(taken));
+check('an onWheel that answers 0 leaves the wheel to the page, one that answers nothing takes it', !taken.wheelLeft && taken.wheelTaken, JSON.stringify(taken));
 check('onBlur is called each time the canvas loses the focus', same(taken.blurs, ['blur', 'blur']), JSON.stringify(taken.blurs));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 

@@ -12,7 +12,7 @@
  * wheel or key event that carries it: an editor needs it for Shift-click, Alt-drag and Ctrl-wheel, and a pointer event of the platform does not say it.  A module that exports
  * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, G, K, O, S, V, X, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
- * A key is the module's by default (the browser's action for it is prevented).  An `onKey` that returns a number says whether it took the key: 0 leaves it to the browser (Tab moves
+ * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
  * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
  */
@@ -200,11 +200,11 @@ export function mount(instance, canvasId) {
     canvas.addEventListener("pointerleave", (e) => { const [x, y] = pos(e); ex.onPointer(3, x, y, e.button); });
     // The module is told the wheel in notches, as the desktop hosts tell it (positive Y is up, positive X is right): a browser says pixels (about 100 to a notch), or lines (3 to
     // a notch), or pages, and its positive Y is down.  Raw pixels made a widget scroll by thousands of pixels a notch, and the wrong way.
+    // An `onWheel` that returns 0 leaves the wheel to the page (a game has no use for it, and the page scrolls past it); one that returns nothing takes it, as it always did.
     canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
         sync(e);
         const notch = e.deltaMode === 1 ? 3 : e.deltaMode === 2 ? 0.1 : 100;
-        ex.onWheel(e.deltaX / notch, -e.deltaY / notch);
+        if (ex.onWheel(e.deltaX / notch, -e.deltaY / notch) !== 0) e.preventDefault();
     }, { passive: false });
 
     // The modifier keys, for a module that wants them (see the header): the state is read off every event that has it, and sent when it differs from the last one told.
