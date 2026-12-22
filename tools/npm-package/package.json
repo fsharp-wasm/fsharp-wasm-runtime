@@ -11,7 +11,7 @@
     "./dom": "./runtime/dom.js",
     "./canvas": "./runtime/canvas.js",
     "./net": "./runtime/net.js",
-    "./storage": "./runtime/storage.js",
+    "./global": "./runtime/global.js",
     "./indexeddb": "./runtime/indexeddb.js",
     "./workers": "./runtime/workers.js",
     "./pubsub": "./runtime/pubsub.js",

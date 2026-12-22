@@ -4,121 +4,135 @@ open Fable.Core
 open Browser.Core
 open Browser.Dom
 
-[<Import("getContext2D",   "runtime/canvas.js")>]
-let jsGetContext2D (canvasId: Handle) : Handle = nativeOnly
-[<Import("fillRect",      "runtime/canvas.js")>]
-let jsFillRect (ctx: Handle) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
-[<Import("strokeRect",    "runtime/canvas.js")>]
-let jsStrokeRect (ctx: Handle) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
-[<Import("clearRect",     "runtime/canvas.js")>]
-let jsClearRect (ctx: Handle) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
-[<Import("setFillStyle",  "runtime/canvas.js")>]
-let jsSetFillStyle (ctx: Handle) (style: string) : unit = nativeOnly
-[<Import("setStrokeStyle","runtime/canvas.js")>]
-let jsSetStrokeStyle (ctx: Handle) (style: string) : unit = nativeOnly
-[<Import("setLineWidth",  "runtime/canvas.js")>]
-let jsSetLineWidth (ctx: Handle) (width: float) : unit = nativeOnly
-[<Import("beginPath",     "runtime/canvas.js")>]
-let jsBeginPath (ctx: Handle) : unit = nativeOnly
-[<Import("closePath",     "runtime/canvas.js")>]
-let jsClosePath (ctx: Handle) : unit = nativeOnly
-[<Import("moveTo",        "runtime/canvas.js")>]
-let jsMoveTo (ctx: Handle) (x: float) (y: float) : unit = nativeOnly
-[<Import("lineTo",        "runtime/canvas.js")>]
-let jsLineTo (ctx: Handle) (x: float) (y: float) : unit = nativeOnly
-[<Import("arc",           "runtime/canvas.js")>]
-let jsArc (ctx: Handle) (x: float) (y: float) (r: float) (s: float) (e: float) : unit = nativeOnly
-[<Import("fill",          "runtime/canvas.js")>]
-let jsFill (ctx: Handle) : unit = nativeOnly
-[<Import("stroke",        "runtime/canvas.js")>]
-let jsStroke (ctx: Handle) : unit = nativeOnly
-[<Import("fillText",      "runtime/canvas.js")>]
-let jsFillText (ctx: Handle) (text: string) (x: float) (y: float) : unit = nativeOnly
-[<Import("setFont",       "runtime/canvas.js")>]
-let jsSetFont (ctx: Handle) (font: string) : unit = nativeOnly
+// A canvas context is a value of the host (`JsObj`) that the program holds as it is: every function below is a method or a property of it that the module names itself (the module "global", see
+// runtime/global.js), so there is no JavaScript for it and no table of handles: a gradient is collected when nothing refers to it.  What is still glue: the element of a canvas, which the DOM
+// holds as a handle (runtime/core.js `get`), and the dash pattern, an array.
+
+[<Import("get", "runtime/core.js")>]
+let jsElementOf (h: Handle) : JsObj = nativeOnly
+[<Import(".getContext", "global")>]
+let jsGetContext (canvas: JsObj) (kind: string) : JsObj = nativeOnly
+[<Import(".fillRect", "global")>]
+let jsFillRect (ctx: JsObj) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
+[<Import(".strokeRect", "global")>]
+let jsStrokeRect (ctx: JsObj) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
+[<Import(".clearRect", "global")>]
+let jsClearRect (ctx: JsObj) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
+[<Import(".set:fillStyle", "global")>]
+let jsSetFillStyle (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:strokeStyle", "global")>]
+let jsSetStrokeStyle (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:lineWidth", "global")>]
+let jsSetLineWidth (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".beginPath", "global")>]
+let jsBeginPath (ctx: JsObj) : unit = nativeOnly
+[<Import(".closePath", "global")>]
+let jsClosePath (ctx: JsObj) : unit = nativeOnly
+[<Import(".moveTo", "global")>]
+let jsMoveTo (ctx: JsObj) (x: float) (y: float) : unit = nativeOnly
+[<Import(".lineTo", "global")>]
+let jsLineTo (ctx: JsObj) (x: float) (y: float) : unit = nativeOnly
+[<Import(".arc", "global")>]
+let jsArc (ctx: JsObj) (x: float) (y: float) (r: float) (s: float) (e: float) : unit = nativeOnly
+[<Import(".fill", "global")>]
+let jsFill (ctx: JsObj) : unit = nativeOnly
+[<Import(".stroke", "global")>]
+let jsStroke (ctx: JsObj) : unit = nativeOnly
+[<Import(".fillText", "global")>]
+let jsFillText (ctx: JsObj) (text: string) (x: float) (y: float) : unit = nativeOnly
+[<Import(".set:font", "global")>]
+let jsSetFont (ctx: JsObj) (v: string) : unit = nativeOnly
 
 // ── state and transforms ─────────────────────────────────────────────────────
-[<Import("save",           "runtime/canvas.js")>]
-let jsSave (ctx: Handle) : unit = nativeOnly
-[<Import("restore",        "runtime/canvas.js")>]
-let jsRestore (ctx: Handle) : unit = nativeOnly
-[<Import("translate",      "runtime/canvas.js")>]
-let jsTranslate (ctx: Handle) (x: float) (y: float) : unit = nativeOnly
-[<Import("rotate",         "runtime/canvas.js")>]
-let jsRotate (ctx: Handle) (angle: float) : unit = nativeOnly
-[<Import("scale",          "runtime/canvas.js")>]
-let jsScale (ctx: Handle) (x: float) (y: float) : unit = nativeOnly
-[<Import("setTransform",   "runtime/canvas.js")>]
-let jsSetTransform (ctx: Handle) (a: float) (b: float) (c: float) (d: float) (e: float) (f: float) : unit = nativeOnly
-[<Import("resetTransform", "runtime/canvas.js")>]
-let jsResetTransform (ctx: Handle) : unit = nativeOnly
+[<Import(".save", "global")>]
+let jsSave (ctx: JsObj) : unit = nativeOnly
+[<Import(".restore", "global")>]
+let jsRestore (ctx: JsObj) : unit = nativeOnly
+[<Import(".translate", "global")>]
+let jsTranslate (ctx: JsObj) (x: float) (y: float) : unit = nativeOnly
+[<Import(".rotate", "global")>]
+let jsRotate (ctx: JsObj) (angle: float) : unit = nativeOnly
+[<Import(".scale", "global")>]
+let jsScale (ctx: JsObj) (x: float) (y: float) : unit = nativeOnly
+[<Import(".setTransform", "global")>]
+let jsSetTransform (ctx: JsObj) (a: float) (b: float) (c: float) (d: float) (e: float) (f: float) : unit = nativeOnly
+[<Import(".resetTransform", "global")>]
+let jsResetTransform (ctx: JsObj) : unit = nativeOnly
 
-// ── paths ────────────────────────────────────────────────────────────────────
-[<Import("rect",             "runtime/canvas.js")>]
-let jsRect (ctx: Handle) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
-[<Import("roundRect",        "runtime/canvas.js")>]
-let jsRoundRect (ctx: Handle) (x: float) (y: float) (w: float) (h: float) (r: float) : unit = nativeOnly
-[<Import("ellipse",          "runtime/canvas.js")>]
-let jsEllipse (ctx: Handle) (x: float) (y: float) (rx: float) (ry: float) (rot: float) (s: float) (e: float) : unit = nativeOnly
-[<Import("arcTo",            "runtime/canvas.js")>]
-let jsArcTo (ctx: Handle) (x1: float) (y1: float) (x2: float) (y2: float) (r: float) : unit = nativeOnly
-[<Import("quadraticCurveTo", "runtime/canvas.js")>]
-let jsQuadraticCurveTo (ctx: Handle) (cx: float) (cy: float) (x: float) (y: float) : unit = nativeOnly
-[<Import("bezierCurveTo",    "runtime/canvas.js")>]
-let jsBezierCurveTo (ctx: Handle) (c1x: float) (c1y: float) (c2x: float) (c2y: float) (x: float) (y: float) : unit = nativeOnly
-[<Import("fillRule",         "runtime/canvas.js")>]
-let jsFillRule (ctx: Handle) (evenOdd: int) : unit = nativeOnly
-[<Import("clip",             "runtime/canvas.js")>]
-let jsClip (ctx: Handle) (evenOdd: int) : unit = nativeOnly
+// ── paths ─────────────────────────────────────────────────────────────
+[<Import(".rect", "global")>]
+let jsRect (ctx: JsObj) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
+[<Import(".roundRect", "global")>]
+let jsRoundRect (ctx: JsObj) (x: float) (y: float) (w: float) (h: float) (r: float) : unit = nativeOnly
+[<Import(".ellipse", "global")>]
+let jsEllipse (ctx: JsObj) (x: float) (y: float) (rx: float) (ry: float) (rot: float) (s: float) (e: float) : unit = nativeOnly
+[<Import(".arcTo", "global")>]
+let jsArcTo (ctx: JsObj) (x1: float) (y1: float) (x2: float) (y2: float) (r: float) : unit = nativeOnly
+[<Import(".quadraticCurveTo", "global")>]
+let jsQuadraticCurveTo (ctx: JsObj) (cx: float) (cy: float) (x: float) (y: float) : unit = nativeOnly
+[<Import(".bezierCurveTo", "global")>]
+let jsBezierCurveTo (ctx: JsObj) (c1x: float) (c1y: float) (c2x: float) (c2y: float) (x: float) (y: float) : unit = nativeOnly
+/// `fill` and `clip` with a rule: "nonzero" or "evenodd".
+[<Import(".fill#rule", "global")>]
+let jsFillRule (ctx: JsObj) (rule: string) : unit = nativeOnly
+[<Import(".clip", "global")>]
+let jsClip (ctx: JsObj) (rule: string) : unit = nativeOnly
 
 // ── stroke and fill style ────────────────────────────────────────────────────
-[<Import("setGlobalAlpha",        "runtime/canvas.js")>]
-let jsSetGlobalAlpha (ctx: Handle) (alpha: float) : unit = nativeOnly
-[<Import("setLineCap",            "runtime/canvas.js")>]
-let jsSetLineCap (ctx: Handle) (cap: string) : unit = nativeOnly
-[<Import("setLineJoin",           "runtime/canvas.js")>]
-let jsSetLineJoin (ctx: Handle) (join: string) : unit = nativeOnly
-[<Import("setMiterLimit",         "runtime/canvas.js")>]
-let jsSetMiterLimit (ctx: Handle) (limit: float) : unit = nativeOnly
-[<Import("setLineDash",           "runtime/canvas.js")>]
-let jsSetLineDash (ctx: Handle) (pattern: string) : unit = nativeOnly
-[<Import("setLineDashOffset",     "runtime/canvas.js")>]
-let jsSetLineDashOffset (ctx: Handle) (offset: float) : unit = nativeOnly
-[<Import("setShadow",             "runtime/canvas.js")>]
-let jsSetShadow (ctx: Handle) (color: string) (blur: float) (dx: float) (dy: float) : unit = nativeOnly
-[<Import("setCompositeOperation", "runtime/canvas.js")>]
-let jsSetCompositeOperation (ctx: Handle) (op: string) : unit = nativeOnly
+[<Import(".set:globalAlpha", "global")>]
+let jsSetGlobalAlpha (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".set:lineCap", "global")>]
+let jsSetLineCap (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:lineJoin", "global")>]
+let jsSetLineJoin (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:miterLimit", "global")>]
+let jsSetMiterLimit (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".set:lineDashOffset", "global")>]
+let jsSetLineDashOffset (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".set:globalCompositeOperation", "global")>]
+let jsSetCompositeOperation (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:shadowColor", "global")>]
+let jsSetShadowColor (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:shadowBlur", "global")>]
+let jsSetShadowBlur (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".set:shadowOffsetX", "global")>]
+let jsSetShadowOffsetX (ctx: JsObj) (v: float) : unit = nativeOnly
+[<Import(".set:shadowOffsetY", "global")>]
+let jsSetShadowOffsetY (ctx: JsObj) (v: float) : unit = nativeOnly
+/// The dash lengths as text, "5,3" (`""` is a solid line): an array of the host is the one thing a program cannot make, so this one is a function of runtime/canvas.js.
+[<Import("setLineDash", "runtime/canvas.js")>]
+let jsSetLineDash (ctx: JsObj) (pattern: string) : unit = nativeOnly
 
-// ── gradients ────────────────────────────────────────────────────────────────
-[<Import("createLinearGradient", "runtime/canvas.js")>]
-let jsCreateLinearGradient (ctx: Handle) (x0: float) (y0: float) (x1: float) (y1: float) : Handle = nativeOnly
-[<Import("createRadialGradient", "runtime/canvas.js")>]
-let jsCreateRadialGradient (ctx: Handle) (x0: float) (y0: float) (r0: float) (x1: float) (y1: float) (r1: float) : Handle = nativeOnly
-[<Import("addColorStop",         "runtime/canvas.js")>]
-let jsAddColorStop (grad: Handle) (offset: float) (color: string) : unit = nativeOnly
-[<Import("setFillGradient",      "runtime/canvas.js")>]
-let jsSetFillGradient (ctx: Handle) (grad: Handle) : unit = nativeOnly
-[<Import("setStrokeGradient",    "runtime/canvas.js")>]
-let jsSetStrokeGradient (ctx: Handle) (grad: Handle) : unit = nativeOnly
-[<Import("dropGradient",         "runtime/canvas.js")>]
-let jsDropGradient (grad: Handle) : unit = nativeOnly
+// ── gradients ────────────────────────────────────────────────────────────
+[<Import(".createLinearGradient", "global")>]
+let jsCreateLinearGradient (ctx: JsObj) (x0: float) (y0: float) (x1: float) (y1: float) : JsObj = nativeOnly
+[<Import(".createRadialGradient", "global")>]
+let jsCreateRadialGradient (ctx: JsObj) (x0: float) (y0: float) (r0: float) (x1: float) (y1: float) (r1: float) : JsObj = nativeOnly
+[<Import(".addColorStop", "global")>]
+let jsAddColorStop (grad: JsObj) (offset: float) (color: string) : unit = nativeOnly
+[<Import(".set:fillStyle#obj", "global")>]
+let jsSetFillGradient (ctx: JsObj) (grad: JsObj) : unit = nativeOnly
+[<Import(".set:strokeStyle#obj", "global")>]
+let jsSetStrokeGradient (ctx: JsObj) (grad: JsObj) : unit = nativeOnly
 
 // ── text and pictures ────────────────────────────────────────────────────────
-[<Import("strokeText",      "runtime/canvas.js")>]
-let jsStrokeText (ctx: Handle) (text: string) (x: float) (y: float) : unit = nativeOnly
-[<Import("setTextAlign",    "runtime/canvas.js")>]
-let jsSetTextAlign (ctx: Handle) (align: string) : unit = nativeOnly
-[<Import("setTextBaseline", "runtime/canvas.js")>]
-let jsSetTextBaseline (ctx: Handle) (baseline: string) : unit = nativeOnly
-[<Import("measureText",     "runtime/canvas.js")>]
-let jsMeasureText (ctx: Handle) (text: string) : float = nativeOnly
-[<Import("drawCanvas",      "runtime/canvas.js")>]
-let jsDrawCanvas (ctx: Handle) (src: Handle) (dx: float) (dy: float) (dw: float) (dh: float) : unit = nativeOnly
+[<Import(".strokeText", "global")>]
+let jsStrokeText (ctx: JsObj) (text: string) (x: float) (y: float) : unit = nativeOnly
+[<Import(".set:textAlign", "global")>]
+let jsSetTextAlign (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".set:textBaseline", "global")>]
+let jsSetTextBaseline (ctx: JsObj) (v: string) : unit = nativeOnly
+[<Import(".measureText", "global")>]
+let jsMeasureText (ctx: JsObj) (text: string) : JsObj = nativeOnly
+[<Import(".get:width#num", "global")>]
+let jsWidthOf (o: JsObj) : float = nativeOnly
+[<Import(".drawImage", "global")>]
+let jsDrawCanvas (ctx: JsObj) (src: JsObj) (dx: float) (dy: float) (dw: float) (dh: float) : unit = nativeOnly
 
 /// Typed wrapper for a Canvas 2D context.
-type Context2D = private Ctx of Handle
+type Context2D = private Ctx of JsObj
 
-let getContext (El canvasId) = Ctx (jsGetContext2D canvasId)
+let getContext (El canvasId) = Ctx (jsGetContext (jsElementOf canvasId) "2d")
 
 let fillRect (Ctx ctx) x y w h     = jsFillRect ctx x y w h
 let strokeRect (Ctx ctx) x y w h   = jsStrokeRect ctx x y w h
@@ -162,10 +176,10 @@ let arcTo (Ctx ctx) x1 y1 x2 y2 r       = jsArcTo ctx x1 y1 x2 y2 r
 let quadraticCurveTo (Ctx ctx) cx cy x y = jsQuadraticCurveTo ctx cx cy x y
 let bezierCurveTo (Ctx ctx) c1x c1y c2x c2y x y = jsBezierCurveTo ctx c1x c1y c2x c2y x y
 /// Fills with the even-odd rule: a region inside an odd number of outlines is filled (a hole stays a hole).
-let fillEvenOdd (Ctx ctx)               = jsFillRule ctx 1
+let fillEvenOdd (Ctx ctx)               = jsFillRule ctx "evenodd"
 /// Clips what is drawn next to the current path (non-zero rule); `save` before and `restore` after to undo it.
-let clip (Ctx ctx)                      = jsClip ctx 0
-let clipEvenOdd (Ctx ctx)               = jsClip ctx 1
+let clip (Ctx ctx)                      = jsClip ctx "nonzero"
+let clipEvenOdd (Ctx ctx)               = jsClip ctx "evenodd"
 
 // ── stroke and fill style ────────────────────────────────────────────────────
 /// 0 is invisible, 1 opaque; it multiplies what is drawn.
@@ -181,14 +195,18 @@ let setLineDash (Ctx ctx) (pattern: float list) =
 /// Where in the pattern the dashes start: moving it from frame to frame makes a line that runs (a web of paper, a chain).
 let setLineDashOffset (Ctx ctx) (offset: float) = jsSetLineDashOffset ctx offset
 /// A blurred shadow behind what is drawn; a transparent colour (or `clearShadow`) switches it off.
-let setShadow (Ctx ctx) color blur dx dy = jsSetShadow ctx color blur dx dy
-let clearShadow (Ctx ctx)               = jsSetShadow ctx "rgba(0,0,0,0)" 0.0 0.0 0.0
+let setShadow (Ctx ctx) color blur dx dy =
+    jsSetShadowColor ctx color
+    jsSetShadowBlur ctx blur
+    jsSetShadowOffsetX ctx dx
+    jsSetShadowOffsetY ctx dy
+let clearShadow (c: Context2D)          = setShadow c "rgba(0,0,0,0)" 0.0 0.0 0.0
 /// "source-over" (the default), "multiply", "lighter", "destination-out", …
 let setCompositeOperation (Ctx ctx) op  = jsSetCompositeOperation ctx op
 
 // ── gradients ────────────────────────────────────────────────────────────────
 /// A gradient, to be given colour stops and then used as a fill or stroke.
-type Gradient = private Grad of Handle
+type Gradient = private Grad of JsObj
 
 let createLinearGradient (Ctx ctx) x0 y0 x1 y1 = Grad (jsCreateLinearGradient ctx x0 y0 x1 y1)
 /// From the circle (x0, y0, r0) to the circle (x1, y1, r1).
@@ -197,15 +215,14 @@ let createRadialGradient (Ctx ctx) x0 y0 r0 x1 y1 r1 = Grad (jsCreateRadialGradi
 let addColorStop (Grad g) offset color  = jsAddColorStop g offset color
 let setFillGradient (Ctx ctx) (Grad g)   = jsSetFillGradient ctx g
 let setStrokeGradient (Ctx ctx) (Grad g) = jsSetStrokeGradient ctx g
-/// A linear gradient with its stops: `linearGradient c 0.0 0.0 0.0 100.0 [ 0.0, "#fff"; 1.0, "#06c" ]`.  A gradient is a handle that lives until it is given back with `releaseGradient`: made in every
-/// frame and never released, it is a leak; `fillLinear`, `fillRadial` and `strokeLinear` set the style and give the handle back themselves.
+/// A linear gradient with its stops: `linearGradient c 0.0 0.0 0.0 100.0 [ 0.0, "#fff"; 1.0, "#06c" ]`.
 let linearGradient (c: Context2D) x0 y0 x1 y1 (stops: (float * string) list) =
     let g = createLinearGradient c x0 y0 x1 y1
     for (offset, color) in stops do addColorStop g offset color
     g
-/// Gives a gradient back.  The style it was set as keeps working: it holds the gradient, not the handle.
-let releaseGradient (Grad g) = jsDropGradient g
-/// The fill becomes a linear gradient with these stops (`[ 0.0, "#fff"; 1.0, "#06c" ]`) from (x0, y0) to (x1, y1); nothing is left to release.
+/// A gradient is a value of the host that is collected when nothing refers to it, so there is nothing to give back: this is kept for the programs that call it, and does nothing.
+let releaseGradient (_: Gradient) = ()
+/// The fill becomes a linear gradient with these stops (`[ 0.0, "#fff"; 1.0, "#06c" ]`) from (x0, y0) to (x1, y1).
 let fillLinear (c: Context2D) x0 y0 x1 y1 (stops: (float * string) list) =
     let g = linearGradient c x0 y0 x1 y1 stops
     setFillGradient c g
@@ -229,6 +246,6 @@ let setTextAlign (Ctx ctx) align        = jsSetTextAlign ctx align
 /// "top", "hanging", "middle", "alphabetic", "ideographic" or "bottom".
 let setTextBaseline (Ctx ctx) baseline  = jsSetTextBaseline ctx baseline
 /// The width of `text` in the current font, in CSS pixels.
-let measureText (Ctx ctx) text : float  = jsMeasureText ctx text
+let measureText (Ctx ctx) text : float  = jsWidthOf (jsMeasureText ctx text)
 /// Draws another canvas, scaled to (dw, dh), with its top left at (dx, dy).
-let drawCanvas (Ctx ctx) (El src) dx dy dw dh = jsDrawCanvas ctx src dx dy dw dh
+let drawCanvas (Ctx ctx) (El src) dx dy dw dh = jsDrawCanvas ctx (jsElementOf src) dx dy dw dh

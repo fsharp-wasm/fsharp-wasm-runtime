@@ -8,7 +8,7 @@ export * as core       from "./runtime/core.js";
 export * as dom        from "./runtime/dom.js";
 export * as canvas     from "./runtime/canvas.js";
 export * as net        from "./runtime/net.js";
-export * as storage    from "./runtime/storage.js";
+export { globalImports } from "./runtime/global.js";
 export * as indexeddb  from "./runtime/indexeddb.js";
 export * as workers    from "./runtime/workers.js";
 export * as pubsub     from "./runtime/pubsub.js";
