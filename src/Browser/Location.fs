@@ -7,27 +7,27 @@ module Browser.Location
 open Fable.Core
 open Browser.Core
 
-[<Import("getHref",       "runtime/location.js")>]
+[<Import("get:location.href", "global")>]
 let jsGetHref () : string = nativeOnly
-[<Import("getPathname",   "runtime/location.js")>]
+[<Import("get:location.pathname", "global")>]
 let jsGetPathname () : string = nativeOnly
-[<Import("getHash",       "runtime/location.js")>]
+[<Import("get:location.hash", "global")>]
 let jsGetHash () : string = nativeOnly
-[<Import("getSearch",     "runtime/location.js")>]
+[<Import("get:location.search", "global")>]
 let jsGetSearch () : string = nativeOnly
-[<Import("getOrigin",     "runtime/location.js")>]
+[<Import("get:location.origin", "global")>]
 let jsGetOrigin () : string = nativeOnly
-[<Import("navigateTo",    "runtime/location.js")>]
+[<Import("set:location.href", "global")>]
 let jsNavigateTo (url: string) : unit = nativeOnly
 [<Import("pushState",     "runtime/location.js")>]
 let jsPushState (path: string) (title: string) : unit = nativeOnly
 [<Import("replaceState",  "runtime/location.js")>]
 let jsReplaceState (path: string) (title: string) : unit = nativeOnly
-[<Import("goBack",        "runtime/location.js")>]
+[<Import("history.back", "global")>]
 let jsGoBack () : unit = nativeOnly
-[<Import("goForward",     "runtime/location.js")>]
+[<Import("history.forward", "global")>]
 let jsGoForward () : unit = nativeOnly
-[<Import("reload",        "runtime/location.js")>]
+[<Import("location.reload", "global")>]
 let jsReload () : unit = nativeOnly
 [<Import("getQueryParam", "runtime/location.js")>]
 let jsGetQueryParam (key: string) : string = nativeOnly

@@ -7,7 +7,7 @@
  *   boot({ wasm: new URL("Counter.wasm", import.meta.url), entry: "start" });
  *
  * This module:
- *   1. Builds the full import object from all runtime JS glue modules.
+ *   1. Builds the full import object from all runtime JS glue modules, and from global.js the functions of the host that a module names itself.
  *   2. Instantiates the WASM module via WebAssembly.instantiateStreaming.
  *   3. Calls the named export (e.g. "start", "register") to kick off the demo.
  *   4. Updates #status (if present) with load state.
@@ -18,7 +18,6 @@ import * as domModule       from "./dom.js";
 import * as eventsModule    from "./events.js";
 import * as canvasModule    from "./canvas.js";
 import * as netModule       from "./net.js";
-import * as storageModule   from "./storage.js";
 import * as cookiesModule   from "./cookies.js";
 import * as pubsubModule    from "./pubsub.js";
 import * as workersModule   from "./workers.js";
@@ -33,6 +32,7 @@ import * as locationModule  from "./location.js";
 import * as pointerModule   from "./pointer.js";
 import * as componentsModule from "./components.js";
 import * as gfxModule      from "./gfx.js";
+import { globalImports }   from "./global.js";
 
 /**
  * Build the WebAssembly import object.
@@ -53,6 +53,8 @@ function buildImports(getInstance, replace = {}) {
     const released = new FinalizationRegistry((id) => getInstance().exports.__cbFree(id));
     return {
         ...imports(),
+        // what needs no glue: a function of the host that the module names (`[<Import("localStorage.getItem", "global")>]`), see global.js
+        global: globalImports(),
         ...replace,
         // `printfn`: the module passes an opaque string and exports `__str_len` / `__str_at` to read it
         "env": {
@@ -87,7 +89,6 @@ function imports() {
         "runtime/events.js":     eventsModule,
         "runtime/canvas.js":     canvasModule,
         "runtime/net.js":        netModule,
-        "runtime/storage.js":    storageModule,
         "runtime/cookies.js":    cookiesModule,
         "runtime/pubsub.js":     pubsubModule,
         "runtime/workers.js":    workersModule,

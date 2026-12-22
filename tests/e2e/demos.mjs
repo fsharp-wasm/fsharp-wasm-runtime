@@ -387,6 +387,7 @@ await demo('webgpu-basic', async (page) => {
 });
 
 await demo('full-dashboard', async (page) => {
+  const await_text = () => 'the clock did not move';
   const tab = (name) => page.click(`nav button:has-text("${name}")`);
   check('opens on Counter', (await text(page, '.count-display')) === '0');
   await page.click('button:has-text("+")');
@@ -409,6 +410,8 @@ await demo('full-dashboard', async (page) => {
   await page.click('button:has-text("Save")');
   await page.click('button:has-text("Load")');
   check('storage tab round-trips', (await text(page, '#dashboard-root')).includes('Loaded: k = v'));
+  check('and it went through localStorage of the page, which the module reached by its name (no glue)', await page.evaluate(() => localStorage.getItem('k')) === 'v');
+  await page.waitForFunction(() => /Uptime: [1-9]/.test(document.getElementById('dashboard-root')?.textContent ?? ''), null, { timeout: 5000 }).then(() => check('the header clock ticks: setInterval, reached by its name', true), () => check('the header clock ticks: setInterval, reached by its name', false, await_text()));
   await tab('Counter');
   check('state survives tab switches', (await text(page, '.count-display')) === '1');
 });

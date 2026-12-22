@@ -1,22 +1,23 @@
+/// Browser.Storage — `localStorage` and `sessionStorage`.  Every function here is a function of the host that the module names itself ("global", see runtime/global.js): there is no JavaScript for it.
 module Browser.Storage
 
 open Fable.Core
 
-[<Import("getLocal",      "runtime/storage.js")>]
+[<Import("localStorage.getItem", "global")>]
 let jsGetLocal (key: string) : string = nativeOnly
-[<Import("setLocal",      "runtime/storage.js")>]
+[<Import("localStorage.setItem", "global")>]
 let jsSetLocal (key: string) (value: string) : unit = nativeOnly
-[<Import("removeLocal",   "runtime/storage.js")>]
+[<Import("localStorage.removeItem", "global")>]
 let jsRemoveLocal (key: string) : unit = nativeOnly
-[<Import("clearLocal",    "runtime/storage.js")>]
+[<Import("localStorage.clear", "global")>]
 let jsClearLocal () : unit = nativeOnly
-[<Import("getSession",    "runtime/storage.js")>]
+[<Import("sessionStorage.getItem", "global")>]
 let jsGetSession (key: string) : string = nativeOnly
-[<Import("setSession",    "runtime/storage.js")>]
+[<Import("sessionStorage.setItem", "global")>]
 let jsSetSession (key: string) (value: string) : unit = nativeOnly
-[<Import("removeSession", "runtime/storage.js")>]
+[<Import("sessionStorage.removeItem", "global")>]
 let jsRemoveSession (key: string) : unit = nativeOnly
-[<Import("clearSession",  "runtime/storage.js")>]
+[<Import("sessionStorage.clear", "global")>]
 let jsClearSession () : unit = nativeOnly
 
 module Local =
