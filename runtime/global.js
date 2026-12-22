@@ -7,6 +7,16 @@
  *   a.b.c       the function `c` of the object `a.b`, called with `a.b` as `this`  (`setTimeout`, `localStorage.getItem`, `Date.now`, `performance.now`)
  *   get:a.b     the property `b` of `a`                                             (`get:location.href`)
  *   set:a.b     assigns to it, one argument                                         (`set:location.href`)
+ *   new:A.B     `new A.B(...)`                                                      (`new:URL`)
+ *
+ * and for a value of the host that the program holds (`JsObj`, an externref) the first argument is the object itself, and the name starts with a dot:
+ *
+ *   .m          `obj.m(...rest)`                                                    (`.fillRect`, `.getContext`, `.addEventListener`)
+ *   .get:p      `obj.p`                                                             (`.get:width`)
+ *   .set:p      `obj.p = value`                                                     (`.set:fillStyle`)
+ *
+ * The receiver forms do nothing when the object is null or undefined (a drawing call on a canvas that was not found draws nothing), as the glue of the runtime always did.  A name may end in `#` and anything
+ * (`.set:fillStyle#obj`): the same function with another signature is another import of the module, and the part after the `#` is only what tells them apart.
  *
  * It is looked up on first use, not at link time, so a module that imports `localStorage.getItem` still runs where there is no `localStorage` until it calls it (then the error says what is missing).
  * Strings cross as JS strings (the JS String Builtins), a callback as a JS function (`fsharp:host.callback`): that is the marshalling of the compiler, not of this file.
@@ -15,7 +25,18 @@
 const walk = (path, root) => path.split(".").reduce((o, k) => (o == null ? o : o[k]), root);
 
 /** The function that stands for one import of the module "global". */
-function importOf(name, root) {
+function importOf(rawName, root) {
+    const name = rawName.split("#")[0];
+    if (name.startsWith(".")) {                                          // a function or a property of the object that is the first argument
+        const member = name.slice(1);
+        if (member.startsWith("get:")) { const key = member.slice(4); return (o) => (o == null ? undefined : o[key]); }
+        if (member.startsWith("set:")) { const key = member.slice(4); return (o, value) => { if (o != null) o[key] = value; }; }
+        return (o, ...args) => (o == null ? undefined : o[member](...args));
+    }
+    if (name.startsWith("new:")) {
+        const path = name.slice(4);
+        return (...args) => new (walk(path, root))(...args);
+    }
     const kind = name.startsWith("get:") ? "get" : name.startsWith("set:") ? "set" : "call";
     const path = kind === "call" ? name : name.slice(4);
     const cut = path.lastIndexOf(".");
@@ -24,7 +45,7 @@ function importOf(name, root) {
     let owner;
     const own = () => {
         owner ??= ownerPath ? walk(ownerPath, root) : root;
-        if (owner == null) throw new Error(`import "global" "${name}": ${ownerPath} does not exist here`);
+        if (owner == null) throw new Error(`import "global" "${rawName}": ${ownerPath} does not exist here`);
         return owner;
     };
     switch (kind) {
@@ -32,7 +53,7 @@ function importOf(name, root) {
         case "set": return (value) => { own()[key] = value; };
         default: return (...args) => {
             const o = own(), f = o[key];
-            if (typeof f !== "function") throw new Error(`import "global" "${name}": ${path} is not a function here`);
+            if (typeof f !== "function") throw new Error(`import "global" "${rawName}": ${path} is not a function here`);
             return f.apply(o, args);
         };
     }

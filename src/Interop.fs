@@ -18,3 +18,8 @@ type ImportAttribute(selector: string, from: string) =
 /// Marks a function body as "host-provided"; replaced at compile time.
 /// Use with [<Import>] to declare external Wasm imports.
 let inline nativeOnly<'T> : 'T = failwith "nativeOnly: replaced by host Wasm import"
+
+/// A value of the host that the program cannot look into: an element, a 2D context, an event.  It is the host's own value (an `externref`) and crosses the boundary as it is, with no table of handles
+/// between: what is done with it is done by functions of the host that take it, usually named by the program (`[<Import(".fillRect", "global")>]`, runtime/global.js).
+[<Sealed; AllowNullLiteral>]
+type JsObj private () = class end
