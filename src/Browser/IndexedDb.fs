@@ -1,27 +1,26 @@
 module Browser.IndexedDb
 
 open Fable.Core
-open Browser.Core
 
 // IndexedDB is asynchronous.  A WasmGC module cannot block on a JS promise, so every operation takes the callback
 // that continues the program; in an Elmish program that callback dispatches a message.
 
 [<Import("openDb",     "runtime/indexeddb.js")>]
-let jsOpenDb (name: string) (version: int) (cb: Handle -> unit) : unit = nativeOnly
+let jsOpenDb (name: string) (version: int) (cb: JsObj -> unit) : unit = nativeOnly
 [<Import("put",        "runtime/indexeddb.js")>]
-let jsPut (db: Handle) (key: string) (v: string) (cb: unit -> unit) : unit = nativeOnly
+let jsPut (db: JsObj) (key: string) (v: string) (cb: unit -> unit) : unit = nativeOnly
 [<Import("getItem",    "runtime/indexeddb.js")>]
-let jsGetItem (db: Handle) (key: string) (cb: string -> unit) : unit = nativeOnly
+let jsGetItem (db: JsObj) (key: string) (cb: string -> unit) : unit = nativeOnly
 [<Import("deleteItem", "runtime/indexeddb.js")>]
-let jsDeleteItem (db: Handle) (key: string) (cb: unit -> unit) : unit = nativeOnly
+let jsDeleteItem (db: JsObj) (key: string) (cb: unit -> unit) : unit = nativeOnly
 [<Import("getAllKeys", "runtime/indexeddb.js")>]
-let jsGetAllKeys (db: Handle) (cb: string array -> unit) : unit = nativeOnly
+let jsGetAllKeys (db: JsObj) (cb: string array -> unit) : unit = nativeOnly
 
 /// Typed wrapper for an IndexedDB database.
-type Database = private DB of Handle
+type Database = private DB of JsObj
 
 /// Open (or create) a database; `onOpen` receives it.
-let openDb name version (onOpen: Database -> unit) = jsOpenDb name version (fun h -> onOpen (DB h))
+let openDb name version (onOpen: Database -> unit) = jsOpenDb name version (fun db -> onOpen (DB db))
 let put (DB db) key value (onDone: unit -> unit) = jsPut db key value onDone
 /// `onValue` receives the stored value ("" when the key does not exist).
 [<CompiledName("indexedDbGet")>]

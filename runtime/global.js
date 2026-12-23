@@ -29,9 +29,10 @@ function importOf(rawName, root) {
     const name = rawName.split("#")[0];
     if (name.startsWith(".")) {                                          // a function or a property of the object that is the first argument
         const member = name.slice(1);
-        if (member.startsWith("get:")) { const key = member.slice(4); return (o) => (o == null ? undefined : o[key]); }
+        // what is not there is `null`, which a module reads as the null of its type (`undefined` is a value, and a non-null reference, to it)
+        if (member.startsWith("get:")) { const key = member.slice(4); return (o) => (o == null ? null : o[key] ?? null); }
         if (member.startsWith("set:")) { const key = member.slice(4); return (o, value) => { if (o != null) o[key] = value; }; }
-        return (o, ...args) => (o == null ? undefined : o[member](...args));
+        return (o, ...args) => (o == null ? null : o[member](...args) ?? null);
     }
     if (name.startsWith("new:")) {
         const path = name.slice(4);

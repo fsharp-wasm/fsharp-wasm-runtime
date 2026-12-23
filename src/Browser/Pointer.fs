@@ -5,20 +5,19 @@
 module Browser.Pointer
 
 open Fable.Core
-open Browser.Core
 open Browser.Dom
 
 [<Import("onPointer",             "runtime/pointer.js")>]
-let jsOnPointer (id: Handle) (event: string) (cb: float -> float -> int -> unit) : unit = nativeOnly
+let jsOnPointer (el: JsObj) (event: string) (cb: float -> float -> int -> unit) : unit = nativeOnly
 
 [<Import("offPointer",            "runtime/pointer.js")>]
-let jsOffPointer (id: Handle) (event: string) : unit = nativeOnly
+let jsOffPointer (el: JsObj) (event: string) : unit = nativeOnly
 
-[<Import("setPointerCapture",     "runtime/pointer.js")>]
-let jsSetPointerCapture (id: Handle) (pointerId: int) : unit = nativeOnly
+[<Import(".setPointerCapture", "global")>]
+let jsSetPointerCapture (el: JsObj) (pointerId: int) : unit = nativeOnly
 
-[<Import("releasePointerCapture", "runtime/pointer.js")>]
-let jsReleasePointerCapture (id: Handle) (pointerId: int) : unit = nativeOnly
+[<Import(".releasePointerCapture", "global")>]
+let jsReleasePointerCapture (el: JsObj) (pointerId: int) : unit = nativeOnly
 
 /// Payload delivered to every pointer callback.
 type PointerArgs = { X: float; Y: float; PointerId: int }
@@ -28,22 +27,22 @@ let private mkCb (f: PointerArgs -> unit) =
 
 // ─── Attach helpers ───────────────────────────────────────────────────────────
 
-let onPointerDown   (El id) f = jsOnPointer id "pointerdown"   (mkCb f)
-let onPointerMove   (El id) f = jsOnPointer id "pointermove"   (mkCb f)
-let onPointerUp     (El id) f = jsOnPointer id "pointerup"     (mkCb f)
-let onPointerCancel (El id) f = jsOnPointer id "pointercancel" (mkCb f)
-let onPointerEnter  (El id) f = jsOnPointer id "pointerenter"  (mkCb f)
-let onPointerLeave  (El id) f = jsOnPointer id "pointerleave"  (mkCb f)
+let onPointerDown   (El el) f = jsOnPointer el "pointerdown"   (mkCb f)
+let onPointerMove   (El el) f = jsOnPointer el "pointermove"   (mkCb f)
+let onPointerUp     (El el) f = jsOnPointer el "pointerup"     (mkCb f)
+let onPointerCancel (El el) f = jsOnPointer el "pointercancel" (mkCb f)
+let onPointerEnter  (El el) f = jsOnPointer el "pointerenter"  (mkCb f)
+let onPointerLeave  (El el) f = jsOnPointer el "pointerleave"  (mkCb f)
 
 // ─── Detach ───────────────────────────────────────────────────────────────────
 
-let offPointerDown   (El id) = jsOffPointer id "pointerdown"
-let offPointerMove   (El id) = jsOffPointer id "pointermove"
-let offPointerUp     (El id) = jsOffPointer id "pointerup"
-let offPointerCancel (El id) = jsOffPointer id "pointercancel"
+let offPointerDown   (El el) = jsOffPointer el "pointerdown"
+let offPointerMove   (El el) = jsOffPointer el "pointermove"
+let offPointerUp     (El el) = jsOffPointer el "pointerup"
+let offPointerCancel (El el) = jsOffPointer el "pointercancel"
 
 // ─── Pointer capture ──────────────────────────────────────────────────────────
 
 /// Capture all pointer events for the given pointer ID, even outside the element.
-let setCapture   (El id) pointerId = jsSetPointerCapture id pointerId
-let releaseCapture (El id) pointerId = jsReleasePointerCapture id pointerId
+let setCapture   (El el) pointerId = jsSetPointerCapture el pointerId
+let releaseCapture (El el) pointerId = jsReleasePointerCapture el pointerId

@@ -160,7 +160,6 @@ fsharp-wasm-runtime/
 
 | Module | Description |
 |--------|-------------|
-| `Browser.Core` | Handle type, constants |
 | `Browser.Dom` | Element creation, manipulation, queries |
 | `Browser.Events` | Event listeners (click, input, etc.) |
 | `Browser.Canvas` | Canvas 2D drawing API |

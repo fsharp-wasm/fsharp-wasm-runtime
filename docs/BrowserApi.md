@@ -2,30 +2,20 @@
 
 Complete reference for all `Browser.*` modules.
 
-## Browser.Core
-
-Foundation types shared by all modules.
-
-```fsharp
-type Handle = int        // Opaque handle to a JS object
-let nil : Handle = 0     // Invalid/null handle
-let body : Handle = 1    // document.body (pre-registered)
-```
-
 ## Browser.Dom
 
 DOM element creation and manipulation.
 
 ```fsharp
-type Element                           // Typed wrapper around a handle
+type Element                           // Typed wrapper around the host's own element (a `JsObj`)
 
 module Element =
     val create : string -> Element     // Create element by tag name
     val text : string -> Element       // Create text node
     val ofId : string -> Element       // Get element by DOM id
-    val ofHandle : int -> Element      // Wrap a raw handle
+    val ofObj : JsObj -> Element       // Wrap an element of the host that a callback hands over
     val nil : Element                  // Invalid element
-    val isValid : Element -> bool      // Check if handle is valid
+    val isValid : Element -> bool      // False for `nil` (null)
     val body : Element                 // document.body
 
 val append : Element -> Element -> unit
@@ -249,8 +239,8 @@ val request : httpMethod: string -> url: string -> body: string -> headers: (str
 val get : string -> (int -> string -> unit) -> unit
 val post : string -> string -> (int -> string -> unit) -> unit   // the body is JSON text
 val fetchText : string -> (string -> unit) -> unit
-val fetchJson : string -> (Handle -> unit) -> unit
-val postJson : string -> string -> (Handle -> unit) -> unit
+val fetchJson : string -> (JsObj -> unit) -> unit             // the parsed body, the host's own value (null when it is not JSON)
+val postJson : string -> string -> (JsObj -> unit) -> unit
 val wsOpen : string -> WebSocket
 val wsSend : WebSocket -> string -> unit
 val wsOnMessage : WebSocket -> (string -> unit) -> unit
@@ -333,9 +323,8 @@ val cancelAnimationFrame : int -> unit
 ## Browser.Gpu
 
 WebGPU, directly: a device, WGSL shaders, buffers, render and compute pipelines, bind groups, passes and readback. What is
-asynchronous (`requestDevice`, `readFloats`, `readToMemory`, `shaderErrors`) ends in a callback. What is made once is a handle
-in the runtime's store; an encoder and a pass live for one frame and are released by `submit`, `renderPass` and `computePass`,
-so a frame loop leaks nothing. See `docs/webgpu-direct.md` and `demos/webgpu-direct`.
+asynchronous (`requestDevice`, `readFloats`, `readToMemory`, `shaderErrors`) ends in a callback. Everything is the host's own
+object (`JsObj`) and is collected when a program lets go of it; only the GPU's memory is given back by hand (`destroyBuffer`, `destroyTexture`). See `docs/webgpu-direct.md` and `demos/webgpu-direct`.
 
 ```fsharp
 type Device; GpuContext; GpuTexture; Shader; GpuBuffer; RenderPipeline; ComputePipeline; BindGroup; Encoder; RenderPass; ComputePass
@@ -391,7 +380,6 @@ module Render =  setPipeline; setBindGroup; setVertexBuffer; setIndexBuffer; dra
 module Compute = setPipeline; setBindGroup; dispatch
 
 val validate : Device -> (unit -> unit) -> (string -> unit) -> unit   // the first validation error of the body, "" when none
-val releaseShader; releaseRenderPipeline; releaseComputePipeline; releaseBindGroup
 ```
 
 ## Browser.Css

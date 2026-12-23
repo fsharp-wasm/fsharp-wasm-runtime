@@ -20,7 +20,7 @@ await page.route('**/api/**', async (route) => {
 });
 
 const run = (code) => page.evaluate(async (code) => {
-  const net = await import('/runtime/net.js'), { get } = await import('/runtime/core.js');
+  const net = await import('/runtime/net.js');
   const call = (f) => new Promise((resolve) => f((...answer) => resolve(answer)));
   return await eval(`(async () => { ${code} })()`);
 }, code);
@@ -44,11 +44,15 @@ check('no answer at all is status 0 and an empty body', r[0] === 0 && r[1] === '
 r = await run(`return await call((cb) => net.fetchText("/api/text", cb))`);
 check('fetchText gives the text', r[0] === 'ok', JSON.stringify(r));
 
-r = await run(`const [h] = await call((cb) => net.fetchJson("/api/state", cb)); return [h, get(h)?.version]`);
-check('fetchJson gives a handle to the parsed value', r[0] > 0 && r[1] === 3, JSON.stringify(r));
+r = await run(`const [v] = await call((cb) => net.fetchJson("/api/state", cb)); return [v?.version, v?.todos?.length]`);
+check('fetchJson gives the parsed value itself', r[0] === 3 && r[1] === 1, JSON.stringify(r));
 
-r = await run(`const [h] = await call((cb) => net.fetchJson("/api/text", cb)); return [h]`);
-check('fetchJson gives the nil handle for a body that is not JSON', r[0] === 0, JSON.stringify(r));
+r = await run(`const [v] = await call((cb) => net.fetchJson("/api/text", cb)); return [v]`);
+check('fetchJson gives null for a body that is not JSON', r[0] === null, JSON.stringify(r));
+
+// a WebSocket is the host's own object: wsSend passes a message on only while it is open (a send to a closed socket throws in the host)
+r = await run(`const sent = []; const ws = { readyState: WebSocket.OPEN, send: (m) => sent.push(m) }; net.wsSend(ws, "a"); ws.readyState = WebSocket.CLOSED; net.wsSend(ws, "b"); net.wsSend(null, "c"); return sent`);
+check('wsSend sends while the socket is open and drops the message otherwise', JSON.stringify(r) === '["a"]', JSON.stringify(r));
 
 r = await run(`return await call((cb) => net.postJson("/api/todos", '{"text":"x"}', cb))`);
 check('postJson sends the JSON text as it is (not encoded a second time)', seen.at(-1).body === '{"text":"x"}' && seen.at(-1).type === 'application/json', JSON.stringify(seen.at(-1)));

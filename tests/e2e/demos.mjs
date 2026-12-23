@@ -23,14 +23,6 @@ const demo = async (name, body, args = []) => {
 };
 const text = (page, sel) => page.textContent(sel);
 
-/** How many handles the runtime holds (core.js).  A picture that makes one in every frame and never gives it back (a gradient) shows as a count that keeps growing: this is the growth over `ms`. */
-const handleGrowth = async (page, ms = 1500) => {
-  const count = () => page.evaluate(async () => (await import('/runtime/core.js')).handleCount());
-  const before = await count();
-  await page.waitForTimeout(ms);
-  return (await count()) - before;
-};
-
 /** What a canvas shows: a hash of its pixels, and how many colours there are (a graphics demo is judged by this). */
 const canvasLook = (page, id = 'gfx') => page.evaluate((id) => {
   const c = document.getElementById(id);
@@ -228,8 +220,6 @@ await demo('plc', async (page) => {
   const look1 = await canvasLook(page, 'plant');
   await page.waitForTimeout(800);
   check('the picture is animated', (await canvasLook(page, 'plant')).h !== look1.h);
-  const grown = await handleGrowth(page);
-  check('the picture gives back what it takes: no handle is left behind by a frame (gradients)', grown <= 4, `${grown} handles more after 1.5 s`);
   check('the trend has what to show', (await canvasLook(page, 'trend')).colours > 3, JSON.stringify(await canvasLook(page, 'trend')));
   // a jam: the current rises, the program trips after 2 s, the screen and the feeder stop and the horn sounds until the stop button
   await page.click('#jam');
@@ -295,8 +285,6 @@ await demo('scada', async (page) => {
   const second = await rows();
   check('the readings move with time', second[1][1] !== first[1][1] || second[0][1] !== first[0][1], JSON.stringify([first[1], second[1]]));
   check('the picture is animated', (await canvasLook(page, 'plant')).h !== look1.h);
-  const grown = await handleGrowth(page);
-  check('the picture gives back what it takes: no handle is left behind by a frame (gradients)', grown <= 4, `${grown} handles more after 1.5 s`);
   // pause stops the clock
   await page.click('#pause');
   const c1 = await text(page, '#clock'); await page.waitForTimeout(1600); const c2 = await text(page, '#clock');

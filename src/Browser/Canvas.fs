@@ -1,15 +1,11 @@
 module Browser.Canvas
 
 open Fable.Core
-open Browser.Core
 open Browser.Dom
 
 // A canvas context is a value of the host (`JsObj`) that the program holds as it is: every function below is a method or a property of it that the module names itself (the module "global", see
-// runtime/global.js), so there is no JavaScript for it and no table of handles: a gradient is collected when nothing refers to it.  What is still glue: the element of a canvas, which the DOM
-// holds as a handle (runtime/core.js `get`), and the dash pattern, an array.
+// runtime/global.js), so there is no JavaScript for it and no table of handles: a gradient is collected when nothing refers to it.  What is still glue is the dash pattern, an array of the host that a program cannot make.
 
-[<Import("get", "runtime/core.js")>]
-let jsElementOf (h: Handle) : JsObj = nativeOnly
 [<Import(".getContext", "global")>]
 let jsGetContext (canvas: JsObj) (kind: string) : JsObj = nativeOnly
 [<Import(".fillRect", "global")>]
@@ -132,7 +128,7 @@ let jsDrawCanvas (ctx: JsObj) (src: JsObj) (dx: float) (dy: float) (dw: float) (
 /// Typed wrapper for a Canvas 2D context.
 type Context2D = private Ctx of JsObj
 
-let getContext (El canvasId) = Ctx (jsGetContext (jsElementOf canvasId) "2d")
+let getContext (El canvas) = Ctx (jsGetContext canvas "2d")
 
 let fillRect (Ctx ctx) x y w h     = jsFillRect ctx x y w h
 let strokeRect (Ctx ctx) x y w h   = jsStrokeRect ctx x y w h
@@ -248,4 +244,4 @@ let setTextBaseline (Ctx ctx) baseline  = jsSetTextBaseline ctx baseline
 /// The width of `text` in the current font, in CSS pixels.
 let measureText (Ctx ctx) text : float  = jsWidthOf (jsMeasureText ctx text)
 /// Draws another canvas, scaled to (dw, dh), with its top left at (dx, dy).
-let drawCanvas (Ctx ctx) (El src) dx dy dw dh = jsDrawCanvas ctx (jsElementOf src) dx dy dw dh
+let drawCanvas (Ctx ctx) (El src) dx dy dw dh = jsDrawCanvas ctx src dx dy dw dh

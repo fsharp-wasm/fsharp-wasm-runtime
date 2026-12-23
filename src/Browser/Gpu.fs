@@ -1,8 +1,8 @@
 /// Browser.Gpu — WebGPU directly from F#: a device, WGSL shaders, buffers, render and compute pipelines, bind groups, passes, readback.
 ///
 /// A module cannot wait for a promise, so what is asynchronous ends in a callback (`requestDevice`, `readFloats`, `readToMemory`).
-/// What is made once (a device, a shader, a buffer, a pipeline, a bind group) is a handle in the runtime's store; what lives for one
-/// frame (an encoder, a pass) is made and released by `submit`, `renderPass` and `computePass`, so a frame loop leaks nothing.
+/// Everything (a device, a shader, a buffer, a pipeline, a bind group, an encoder, a pass) is the host's own object, held as it is: what a program lets go of is collected,
+/// and only the GPU's own memory is given back by hand (`destroyBuffer`, `destroyTexture`).
 ///
 ///     requestDevice (fun device -> … ) (fun why -> …)
 ///     submit device (fun enc ->
@@ -15,108 +15,109 @@
 module Browser.Gpu
 
 open Fable.Core
-open Browser.Core
 
 [<Import("isGpuAvailable",     "runtime/gpu.js")>]
 let private jsIsGpuAvailable () : bool = nativeOnly
 [<Import("getPreferredFormat", "runtime/gpu.js")>]
 let private jsGetPreferredFormat () : string = nativeOnly
 [<Import("requestAdapter",     "runtime/gpu.js")>]
-let private jsRequestAdapter (cb: Handle -> unit) : unit = nativeOnly
+let private jsRequestAdapter (cb: JsObj -> unit) : unit = nativeOnly
 [<Import("requestDevice",      "runtime/gpu.js")>]
-let private jsRequestDevice (adapter: Handle) (cb: Handle -> unit) : unit = nativeOnly
+let private jsRequestDevice (adapter: JsObj) (cb: JsObj -> unit) : unit = nativeOnly
 [<Import("onLost",             "runtime/gpu.js")>]
-let private jsOnLost (device: Handle) (cb: string -> unit) : unit = nativeOnly
+let private jsOnLost (device: JsObj) (cb: string -> unit) : unit = nativeOnly
 [<Import("configureContext",   "runtime/gpu.js")>]
-let private jsConfigureContext (canvas: Handle) (device: Handle) (fmt: string) : Handle = nativeOnly
-[<Import("release",            "runtime/gpu.js")>]
-let private jsRelease (id: Handle) : unit = nativeOnly
+let private jsConfigureContext (canvas: JsObj) (device: JsObj) (fmt: string) : JsObj = nativeOnly
 
 [<Import("createShaderModule", "runtime/gpu.js")>]
-let private jsCreateShaderModule (device: Handle) (code: string) : Handle = nativeOnly
+let private jsCreateShaderModule (device: JsObj) (code: string) : JsObj = nativeOnly
 [<Import("shaderErrors",       "runtime/gpu.js")>]
-let private jsShaderErrors (shader: Handle) (cb: string -> unit) : unit = nativeOnly
+let private jsShaderErrors (shader: JsObj) (cb: string -> unit) : unit = nativeOnly
 
 [<Import("createBuffer",       "runtime/gpu.js")>]
-let private jsCreateBuffer (device: Handle) (size: int) (usage: int) : Handle = nativeOnly
+let private jsCreateBuffer (device: JsObj) (size: int) (usage: int) : JsObj = nativeOnly
 [<Import("destroyBuffer",      "runtime/gpu.js")>]
-let private jsDestroyBuffer (buffer: Handle) : unit = nativeOnly
+let private jsDestroyBuffer (buffer: JsObj) : unit = nativeOnly
 [<Import("writeFloats",        "runtime/gpu.js")>]
-let private jsWriteFloats (device: Handle) (buffer: Handle) (byteOffset: int) (values: string) : unit = nativeOnly
+let private jsWriteFloats (device: JsObj) (buffer: JsObj) (byteOffset: int) (values: string) : unit = nativeOnly
 [<Import("writeUints",         "runtime/gpu.js")>]
-let private jsWriteUints (device: Handle) (buffer: Handle) (byteOffset: int) (values: string) : unit = nativeOnly
+let private jsWriteUints (device: JsObj) (buffer: JsObj) (byteOffset: int) (values: string) : unit = nativeOnly
 [<Import("writeFromMemory",    "runtime/gpu.js")>]
-let private jsWriteFromMemory (device: Handle) (buffer: Handle) (byteOffset: int) (memOffset: int) (byteLength: int) : unit = nativeOnly
+let private jsWriteFromMemory (device: JsObj) (buffer: JsObj) (byteOffset: int) (memOffset: int) (byteLength: int) : unit = nativeOnly
 [<Import("readFloats",         "runtime/gpu.js")>]
-let private jsReadFloats (device: Handle) (buffer: Handle) (byteSize: int) (cb: string -> unit) : unit = nativeOnly
+let private jsReadFloats (device: JsObj) (buffer: JsObj) (byteSize: int) (cb: string -> unit) : unit = nativeOnly
 [<Import("readToMemory",       "runtime/gpu.js")>]
-let private jsReadToMemory (device: Handle) (buffer: Handle) (byteSize: int) (memOffset: int) (cb: int -> unit) : unit = nativeOnly
+let private jsReadToMemory (device: JsObj) (buffer: JsObj) (byteSize: int) (memOffset: int) (cb: int -> unit) : unit = nativeOnly
 
 [<Import("createTexture",      "runtime/gpu.js")>]
-let private jsCreateTexture (device: Handle) (width: int) (height: int) (fmt: string) (usage: int) : Handle = nativeOnly
+let private jsCreateTexture (device: JsObj) (width: int) (height: int) (fmt: string) (usage: int) : JsObj = nativeOnly
 [<Import("destroyTexture",     "runtime/gpu.js")>]
-let private jsDestroyTexture (texture: Handle) : unit = nativeOnly
+let private jsDestroyTexture (texture: JsObj) : unit = nativeOnly
 [<Import("readPixels",         "runtime/gpu.js")>]
-let private jsReadPixels (device: Handle) (texture: Handle) (x: int) (y: int) (width: int) (height: int) (cb: string -> unit) : unit = nativeOnly
+let private jsReadPixels (device: JsObj) (texture: JsObj) (x: int) (y: int) (width: int) (height: int) (cb: string -> unit) : unit = nativeOnly
 
 [<Import("createRenderPipeline",  "runtime/gpu.js")>]
-let private jsCreateRenderPipeline (device: Handle) (shader: Handle) (vertexEntry: string) (fragmentEntry: string) (fmt: string) (topology: string) (layouts: string) (blend: bool) : Handle = nativeOnly
+let private jsCreateRenderPipeline (device: JsObj) (shader: JsObj) (vertexEntry: string) (fragmentEntry: string) (fmt: string) (topology: string) (layouts: string) (blend: bool) : JsObj = nativeOnly
 [<Import("createComputePipeline", "runtime/gpu.js")>]
-let private jsCreateComputePipeline (device: Handle) (shader: Handle) (entry: string) : Handle = nativeOnly
+let private jsCreateComputePipeline (device: JsObj) (shader: JsObj) (entry: string) : JsObj = nativeOnly
 [<Import("createBindGroup",       "runtime/gpu.js")>]
-let private jsCreateBindGroup (device: Handle) (pipeline: Handle) (group: int) (entries: string) : Handle = nativeOnly
+let private jsCreateBindGroup (device: JsObj) (pipeline: JsObj) (group: int) (entries: JsObj) : JsObj = nativeOnly
+[<Import("bindEntries",           "runtime/gpu.js")>]
+let private jsBindEntries () : JsObj = nativeOnly
+[<Import("addBindEntry",          "runtime/gpu.js")>]
+let private jsAddBindEntry (entries: JsObj) (binding: int) (buffer: JsObj) (offset: int) (size: int) : unit = nativeOnly
 
 [<Import("createEncoder",      "runtime/gpu.js")>]
-let private jsCreateEncoder (device: Handle) : Handle = nativeOnly
+let private jsCreateEncoder (device: JsObj) : JsObj = nativeOnly
 [<Import("submit",             "runtime/gpu.js")>]
-let private jsSubmit (device: Handle) (encoder: Handle) : unit = nativeOnly
+let private jsSubmit (device: JsObj) (encoder: JsObj) : unit = nativeOnly
 [<Import("copyBuffer",         "runtime/gpu.js")>]
-let private jsCopyBuffer (encoder: Handle) (src: Handle) (srcOffset: int) (dst: Handle) (dstOffset: int) (size: int) : unit = nativeOnly
+let private jsCopyBuffer (encoder: JsObj) (src: JsObj) (srcOffset: int) (dst: JsObj) (dstOffset: int) (size: int) : unit = nativeOnly
 [<Import("beginRenderPass",    "runtime/gpu.js")>]
-let private jsBeginRenderPass (encoder: Handle) (context: Handle) (r: float) (g: float) (b: float) (a: float) : Handle = nativeOnly
+let private jsBeginRenderPass (encoder: JsObj) (context: JsObj) (r: float) (g: float) (b: float) (a: float) : JsObj = nativeOnly
 [<Import("beginTexturePass",   "runtime/gpu.js")>]
-let private jsBeginTexturePass (encoder: Handle) (texture: Handle) (r: float) (g: float) (b: float) (a: float) : Handle = nativeOnly
+let private jsBeginTexturePass (encoder: JsObj) (texture: JsObj) (r: float) (g: float) (b: float) (a: float) : JsObj = nativeOnly
 [<Import("beginComputePass",   "runtime/gpu.js")>]
-let private jsBeginComputePass (encoder: Handle) : Handle = nativeOnly
+let private jsBeginComputePass (encoder: JsObj) : JsObj = nativeOnly
 [<Import("passSetPipeline",    "runtime/gpu.js")>]
-let private jsPassSetPipeline (pass: Handle) (pipeline: Handle) : unit = nativeOnly
+let private jsPassSetPipeline (pass: JsObj) (pipeline: JsObj) : unit = nativeOnly
 [<Import("passSetBindGroup",   "runtime/gpu.js")>]
-let private jsPassSetBindGroup (pass: Handle) (index: int) (group: Handle) : unit = nativeOnly
+let private jsPassSetBindGroup (pass: JsObj) (index: int) (group: JsObj) : unit = nativeOnly
 [<Import("passEnd",            "runtime/gpu.js")>]
-let private jsPassEnd (pass: Handle) : unit = nativeOnly
+let private jsPassEnd (pass: JsObj) : unit = nativeOnly
 [<Import("renderSetVertexBuffer", "runtime/gpu.js")>]
-let private jsRenderSetVertexBuffer (pass: Handle) (slot: int) (buffer: Handle) : unit = nativeOnly
+let private jsRenderSetVertexBuffer (pass: JsObj) (slot: int) (buffer: JsObj) : unit = nativeOnly
 [<Import("renderSetIndexBuffer",  "runtime/gpu.js")>]
-let private jsRenderSetIndexBuffer (pass: Handle) (buffer: Handle) (fmt: string) : unit = nativeOnly
+let private jsRenderSetIndexBuffer (pass: JsObj) (buffer: JsObj) (fmt: string) : unit = nativeOnly
 [<Import("renderDraw",         "runtime/gpu.js")>]
-let private jsRenderDraw (pass: Handle) (vertices: int) (instances: int) : unit = nativeOnly
+let private jsRenderDraw (pass: JsObj) (vertices: int) (instances: int) : unit = nativeOnly
 [<Import("renderDrawIndexed",  "runtime/gpu.js")>]
-let private jsRenderDrawIndexed (pass: Handle) (indices: int) (instances: int) : unit = nativeOnly
+let private jsRenderDrawIndexed (pass: JsObj) (indices: int) (instances: int) : unit = nativeOnly
 [<Import("renderSetViewport",  "runtime/gpu.js")>]
-let private jsRenderSetViewport (pass: Handle) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
+let private jsRenderSetViewport (pass: JsObj) (x: float) (y: float) (w: float) (h: float) : unit = nativeOnly
 [<Import("renderSetScissor",   "runtime/gpu.js")>]
-let private jsRenderSetScissor (pass: Handle) (x: int) (y: int) (w: int) (h: int) : unit = nativeOnly
+let private jsRenderSetScissor (pass: JsObj) (x: int) (y: int) (w: int) (h: int) : unit = nativeOnly
 [<Import("computeDispatch",    "runtime/gpu.js")>]
-let private jsComputeDispatch (pass: Handle) (x: int) (y: int) (z: int) : unit = nativeOnly
+let private jsComputeDispatch (pass: JsObj) (x: int) (y: int) (z: int) : unit = nativeOnly
 
 [<Import("pushErrorScope",     "runtime/gpu.js")>]
-let private jsPushErrorScope (device: Handle) : unit = nativeOnly
+let private jsPushErrorScope (device: JsObj) : unit = nativeOnly
 [<Import("popErrorScope",      "runtime/gpu.js")>]
-let private jsPopErrorScope (device: Handle) (cb: string -> unit) : unit = nativeOnly
+let private jsPopErrorScope (device: JsObj) (cb: string -> unit) : unit = nativeOnly
 
 // ── the objects ──────────────────────────────────────────────────────────────
 
-type Device = private Dev of Handle
-type GpuContext = private GpuCtx of Handle
-type GpuTexture = private Tex of Handle
-type Shader = private Shader of Handle
-type GpuBuffer = private Buf of Handle
-type RenderPipeline = private RPipe of Handle
-type ComputePipeline = private CPipe of Handle
-type BindGroup = private Group of Handle
-type Encoder = private Enc of Handle
-type RenderPass = private RPass of Handle
-type ComputePass = private CPass of Handle
+type Device = private Dev of JsObj
+type GpuContext = private GpuCtx of JsObj
+type GpuTexture = private Tex of JsObj
+type Shader = private Shader of JsObj
+type GpuBuffer = private Buf of JsObj
+type RenderPipeline = private RPipe of JsObj
+type ComputePipeline = private CPipe of JsObj
+type BindGroup = private Group of JsObj
+type Encoder = private Enc of JsObj
+type RenderPass = private RPass of JsObj
+type ComputePass = private CPass of JsObj
 
 /// `GPUBufferUsage`, combined with `|||`: `Usage.vertex ||| Usage.copyDst`.
 module Usage =
@@ -147,10 +148,10 @@ let getPreferredFormat () = jsGetPreferredFormat ()
 /// The adapter and then the device: `onReady` gets the device, `onFail` says why there is none.
 let requestDevice (onReady: Device -> unit) (onFail: string -> unit) : unit =
     jsRequestAdapter (fun adapter ->
-        if adapter = nil then onFail "WebGPU: no adapter (the browser has no WebGPU, or no suitable GPU)"
+        if isNull adapter then onFail "WebGPU: no adapter (the browser has no WebGPU, or no suitable GPU)"
         else
             jsRequestDevice adapter (fun device ->
-                if device = nil then onFail "WebGPU: the adapter gave no device"
+                if isNull device then onFail "WebGPU: the adapter gave no device"
                 else onReady (Dev device)))
 
 /// `cb` gets "reason: message" when the device is lost (a driver reset, a GPU process that died, `destroy`). A lost device does nothing
@@ -159,7 +160,7 @@ let onLost (Dev device) (cb: string -> unit) : unit = jsOnLost device cb
 
 /// Makes `canvas` a target for passes of this device; `format` is `getPreferredFormat ()` unless the pipeline says otherwise.
 let configureContext (canvas: Browser.Dom.Element) (Dev device) (format: string) : GpuContext =
-    GpuCtx (jsConfigureContext canvas.Handle device format)
+    GpuCtx (jsConfigureContext canvas.Value device format)
 
 // ── shaders ──────────────────────────────────────────────────────────────────
 
@@ -281,10 +282,11 @@ type Binding = { Slot: int; Buffer: GpuBuffer; Offset: int; Size: int }
 let bindBuffer (slot: int) (buffer: GpuBuffer) : Binding = { Slot = slot; Buffer = buffer; Offset = 0; Size = 0 }
 
 let private bindGroup device pipeline (group: int) (bindings: Binding list) : BindGroup =
-    let entry b =
+    let entries = jsBindEntries ()
+    for b in bindings do
         let (Buf buffer) = b.Buffer
-        string b.Slot + ":" + string buffer + ":" + string b.Offset + ":" + string b.Size
-    Group (jsCreateBindGroup device pipeline group (bindings |> List.map entry |> String.concat ","))
+        jsAddBindEntry entries b.Slot buffer b.Offset b.Size
+    Group (jsCreateBindGroup device pipeline group entries)
 
 /// The bind group `group` of the pipeline's shader (`@group(n)`), with these buffers.
 let createRenderBindGroup (Dev device) (RPipe pipeline) (group: int) (bindings: Binding list) : BindGroup =
@@ -293,11 +295,6 @@ let createRenderBindGroup (Dev device) (RPipe pipeline) (group: int) (bindings: 
 let createComputeBindGroup (Dev device) (CPipe pipeline) (group: int) (bindings: Binding list) : BindGroup =
     bindGroup device pipeline group bindings
 
-/// Frees the handle of something made once; the GPU keeps what is still in use. Buffers: `destroyBuffer`.
-let releaseShader (Shader shader) : unit = jsRelease shader
-let releaseRenderPipeline (RPipe pipeline) : unit = jsRelease pipeline
-let releaseComputePipeline (CPipe pipeline) : unit = jsRelease pipeline
-let releaseBindGroup (Group group) : unit = jsRelease group
 
 // ── commands ─────────────────────────────────────────────────────────────────
 

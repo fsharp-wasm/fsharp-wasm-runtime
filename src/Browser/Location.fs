@@ -5,7 +5,6 @@
 module Browser.Location
 
 open Fable.Core
-open Browser.Core
 
 [<Import("get:location.href", "global")>]
 let jsGetHref () : string = nativeOnly

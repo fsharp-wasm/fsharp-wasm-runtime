@@ -4,13 +4,11 @@
 export { boot } from "./runtime/boot.js";
 
 // Individual module exports for tree-shaking
-export * as core       from "./runtime/core.js";
 export * as dom        from "./runtime/dom.js";
 export * as canvas     from "./runtime/canvas.js";
 export * as net        from "./runtime/net.js";
 export { globalImports } from "./runtime/global.js";
 export * as indexeddb  from "./runtime/indexeddb.js";
-export * as workers    from "./runtime/workers.js";
 export * as pubsub     from "./runtime/pubsub.js";
 export * as timing     from "./runtime/timing.js";
 export * as gpu        from "./runtime/gpu.js";

@@ -10,7 +10,6 @@ const { browser, page, errors } = await launch();
 await page.goto(`${base}/tests/e2e/events.html`);
 
 await page.evaluate(async () => {
-  const { save } = await import('/runtime/core.js');
   const { onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onKeyDown, swallowClick, adoptHandlers } = await import('/runtime/events.js');
   const live = document.createElement('button');
   live.id = 'handle'; live.textContent = 'drag';
@@ -25,7 +24,7 @@ await page.evaluate(async () => {
   // what a render does: build the element of the view with its handlers, merge it into the live one
   const render = () => {
     const next = document.createElement('button');
-    const id = save(next);
+    const id = next;
     onPointerDown(id, log('down')); onPointerMove(id, log('move')); onPointerUp(id, (x, y) => { log('up')(x, y); if (window.swallow) swallowClick(); }); onPointerCancel(id, () => window.log.push('cancel'));
     onKeyDown(id, (key) => { window.log.push(`key ${key}`); if (window.swallowOnKey && key === 'Escape') swallowClick(); });
     adoptHandlers(live, next);
