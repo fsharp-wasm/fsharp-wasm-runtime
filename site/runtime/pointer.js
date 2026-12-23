@@ -5,50 +5,32 @@
  * and stylus without needing separate touch/mouse handlers.
  */
 
-import { get } from "./core.js";
-
-const listeners = new Map();
+const listeners = new WeakMap();    // element → event → handler
 
 /**
  * Attach a pointer event handler to an element.
- * @param {number} id       - Handle of the element
+ * @param {Element} el
  * @param {string} event    - One of: pointerdown, pointermove, pointerup,
  *                            pointercancel, pointerenter, pointerleave,
  *                            pointerover, pointerout
  * @param {function} cb     - (x: number, y: number, pointerId: number) => void
  */
-export const onPointer = (id, event, cb) => {
-    const el = get(id);
+export const onPointer = (el, event, cb) => {
     if (!el) return;
     const handler = (e) => {
         cb(e.clientX, e.clientY, e.pointerId);
     };
     el.addEventListener(event, handler);
-    if (!listeners.has(id)) listeners.set(id, new Map());
-    listeners.get(id).set(event, handler);
+    if (!listeners.has(el)) listeners.set(el, new Map());
+    listeners.get(el).set(event, handler);
 };
 
 /** Remove a previously attached pointer handler. */
-export const offPointer = (id, event) => {
-    const el = get(id);
-    if (!el || !listeners.has(id)) return;
-    const handler = listeners.get(id).get(event);
+export const offPointer = (el, event) => {
+    if (!el || !listeners.has(el)) return;
+    const handler = listeners.get(el).get(event);
     if (handler) {
         el.removeEventListener(event, handler);
-        listeners.get(id).delete(event);
+        listeners.get(el).delete(event);
     }
-};
-
-/**
- * Set pointer capture on an element so it receives all pointer events
- * for the given pointer ID, even if the pointer moves outside it.
- */
-export const setPointerCapture = (id, pointerId) => {
-    const el = get(id);
-    if (el) el.setPointerCapture(pointerId);
-};
-
-export const releasePointerCapture = (id, pointerId) => {
-    const el = get(id);
-    if (el) el.releasePointerCapture(pointerId);
 };

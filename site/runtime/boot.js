@@ -7,31 +7,31 @@
  *   boot({ wasm: new URL("Counter.wasm", import.meta.url), entry: "start" });
  *
  * This module:
- *   1. Builds the full import object from all runtime JS glue modules.
+ *   1. Builds the full import object from all runtime JS glue modules, and from global.js the functions of the host that a module names itself.
  *   2. Instantiates the WASM module via WebAssembly.instantiateStreaming.
  *   3. Calls the named export (e.g. "start", "register") to kick off the demo.
  *   4. Updates #status (if present) with load state.
  */
 
-import * as coreModule      from "./core.js";
+import * as memoryModule    from "./memory.js";
 import * as domModule       from "./dom.js";
 import * as eventsModule    from "./events.js";
 import * as canvasModule    from "./canvas.js";
 import * as netModule       from "./net.js";
-import * as storageModule   from "./storage.js";
 import * as cookiesModule   from "./cookies.js";
 import * as pubsubModule    from "./pubsub.js";
-import * as workersModule   from "./workers.js";
 import * as actorsModule    from "./actors.js";
 import * as timingModule    from "./timing.js";
 import * as indexeddbModule from "./indexeddb.js";
 import * as gpuModule       from "./gpu.js";
 import * as clipboardModule from "./clipboard.js";
+import * as audioModule from "./audio.js";
 import * as filesModule from "./files.js";
 import * as locationModule  from "./location.js";
 import * as pointerModule   from "./pointer.js";
 import * as componentsModule from "./components.js";
 import * as gfxModule      from "./gfx.js";
+import { globalImports }   from "./global.js";
 
 /**
  * Build the WebAssembly import object.
@@ -52,6 +52,8 @@ function buildImports(getInstance, replace = {}) {
     const released = new FinalizationRegistry((id) => getInstance().exports.__cbFree(id));
     return {
         ...imports(),
+        // what needs no glue: a function of the host that the module names (`[<Import("localStorage.getItem", "global")>]`), see global.js
+        global: globalImports(),
         ...replace,
         // `printfn`: the module passes an opaque string and exports `__str_len` / `__str_at` to read it
         "env": {
@@ -81,20 +83,18 @@ function buildImports(getInstance, replace = {}) {
 /** The glue modules by the path the compiler imports them under (a page can replace one: see `boot`). */
 function imports() {
     return {
-        "runtime/core.js":       coreModule,
         "runtime/dom.js":        domModule,
         "runtime/events.js":     eventsModule,
         "runtime/canvas.js":     canvasModule,
         "runtime/net.js":        netModule,
-        "runtime/storage.js":    storageModule,
         "runtime/cookies.js":    cookiesModule,
         "runtime/pubsub.js":     pubsubModule,
-        "runtime/workers.js":    workersModule,
         "runtime/actors.js":     actorsModule,
         "runtime/timing.js":     timingModule,
         "runtime/indexeddb.js":  indexeddbModule,
         "runtime/gpu.js":        gpuModule,
         "runtime/clipboard.js":  clipboardModule,
+        "runtime/audio.js":      audioModule,
         "runtime/files.js":      filesModule,
         "runtime/location.js":   locationModule,
         "runtime/pointer.js":    pointerModule,
@@ -134,7 +134,7 @@ export async function boot({ wasm, entry, imports: replace }) {
         }
 
         ({ instance } = await WebAssembly.instantiateStreaming(response, imports, COMPILE_OPTIONS));
-        coreModule.setInstance(instance);
+        memoryModule.setInstance(instance);
 
         const entryFn = instance.exports[entry];
         if (typeof entryFn !== "function") {

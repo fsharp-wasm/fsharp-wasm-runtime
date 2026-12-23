@@ -1,30 +1,9 @@
 /**
  * runtime/location.js — Browser location and history API.
  *
- * Thin wrappers around window.location and window.history so F# code can
- * read the current URL, navigate, and listen for popstate events.
+ * What is left of it after global.js: the history calls that pass `null` as the state, the popstate listener and the query parameter.  Reading the URL, `location.href = …`, `history.back`,
+ * `history.forward` and `location.reload` are functions and properties of the host that Browser.Location names itself.
  */
-
-/** Return the full current URL string. */
-export const getHref = () => window.location.href;
-
-/** Return the current path component (e.g. "/about"). */
-export const getPathname = () => window.location.pathname;
-
-/** Return the hash fragment (e.g. "#section"). */
-export const getHash = () => window.location.hash;
-
-/** Return the search string (e.g. "?q=test"). */
-export const getSearch = () => window.location.search;
-
-/** Return the origin (e.g. "https://example.com"). */
-export const getOrigin = () => window.location.origin;
-
-/**
- * Navigate to a new URL (full page load).
- * @param {string} url
- */
-export const navigateTo = (url) => { window.location.href = url; };
 
 /**
  * Push a new entry onto the browser history stack without a page reload.
@@ -44,12 +23,6 @@ export const replaceState = (path, title) => {
     window.history.replaceState(null, title, path);
 };
 
-/** Navigate back one step in history. */
-export const goBack = () => { window.history.back(); };
-
-/** Navigate forward one step in history. */
-export const goForward = () => { window.history.forward(); };
-
 /**
  * Listen for popstate events (back/forward navigation).
  * The callback receives the new pathname as a string.
@@ -58,9 +31,6 @@ export const goForward = () => { window.history.forward(); };
 export const onPopState = (cb) => {
     window.addEventListener("popstate", () => cb(window.location.pathname));
 };
-
-/** Reload the current page. */
-export const reload = () => { window.location.reload(); };
 
 /**
  * Parse a query-string value by key.

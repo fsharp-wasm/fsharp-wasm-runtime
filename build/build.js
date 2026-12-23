@@ -390,6 +390,9 @@ function compileDemos(compiler, demos) {
             const layers = { FSHARP_WASM_CORE_DIR: demo.coreDir && join(checkout, demo.coreDir), FSHARP_GRAPHICS_DIR: join(checkout, "lib/graphics") };
             for (const [name, dir] of Object.entries(layers)) if (dir && existsSync(dir)) env[name] ??= dir;
         }
+        // a demo that names the core by a project reference (../../../fsharp-wasm-core) gets that same copy from the compiler too, not the one beside the compiler: two of it do not link
+        const beside = resolve(ROOT, "..", "fsharp-wasm-core");
+        if (existsSync(beside)) env.FSHARP_WASM_CORE_DIR ??= beside;
         try {
             execSync(cmd, { cwd: ROOT, stdio: "inherit", env });
         } catch {
