@@ -227,11 +227,13 @@ export function mount(instance, canvasId) {
         const k = e.key.toLowerCase();
         return k === "z" ? (e.shiftKey ? "Redo" : "Undo") : k === "y" ? "Redo" : null;
     };
-    // The chords of an editor, for a module that exports `onChord`: Ctrl or Cmd with a letter of the list, a digit of the zoom, plus or minus.
+    // The chords of an editor, for a module that exports `onChord`: Ctrl or Cmd with a letter of the list, a digit of the zoom, plus or minus, and the keys that move a caret or take a word
+    // away (Ctrl+Left, Ctrl+Backspace ...), under the toolkit's names for them.
+    const caretKeys = { arrowleft: "Left", arrowright: "Right", home: "Home", end: "End", backspace: "Backspace", delete: "Delete" };
     const chord = (e) => {
         if (!ex.onChord || !(e.ctrlKey || e.metaKey) || e.altKey) return null;
         const k = e.key.toLowerCase();
-        const name = k.length === 1 && "acdgkosvx".includes(k) ? k.toUpperCase() : "012".includes(k) && k.length === 1 ? k : k === "+" || k === "=" ? "Plus" : k === "-" ? "Minus" : null;
+        const name = k.length === 1 && "acdgkosvx".includes(k) ? k.toUpperCase() : "012".includes(k) && k.length === 1 ? k : k === "+" || k === "=" ? "Plus" : k === "-" ? "Minus" : (caretKeys[k] ?? null);
         return name && `Ctrl+${e.shiftKey ? "Shift+" : ""}${name}`;
     };
     // Text is what a person typed, as the platform made it: the layout, Shift, Caps Lock, an accent or a dead key are applied in `e.key`, which is then one character ("H", "@", "ß", "é").
