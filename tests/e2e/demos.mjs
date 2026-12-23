@@ -421,6 +421,33 @@ if ((await fetch(`${base}/demos/accounting-grid/index.html`)).ok)
     check('a click on the caret of a group opens it: another picture', (await look()).h !== before);
   });
 
+// The SaaS boilerplate (F# project of fsharp-wasm-saas) and the storefront with its cockpit (fsharp-wasm-ecommerce): products on one canvas; their own tests drive them (tests/e2e of their repositories), this
+// checks that their pages on the site load them and paint them, and that a press on a button changes what is drawn.  Skipped when this build did not include them.
+if ((await fetch(`${base}/demos/saas/index.html`)).ok)
+  await demo('saas', async (page) => {
+    await page.setViewportSize({ width: 1400, height: 1500 });
+    await page.waitForFunction(() => document.getElementById('gfx')?.width > 0, null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const box = await page.locator('#gfx').boundingBox();
+    const first = await canvasLook(page);
+    check('the sign-in page is painted', first.colours > 8, `${first.colours} colours`);
+    await page.mouse.click(box.x + box.width / 2, box.y + 380);                      // somewhere on the card: a press that is no harm
+    await page.waitForTimeout(300);
+    check('and the module is still there after a press', (await canvasLook(page)).colours > 8);
+  });
+if ((await fetch(`${base}/demos/storefront/index.html`)).ok)
+  await demo('storefront', async (page) => {
+    await page.setViewportSize({ width: 1400, height: 1500 });
+    await page.waitForFunction(() => document.getElementById('gfx')?.width > 0, null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(1500);
+    const box = await page.locator('#gfx').boundingBox();
+    const first = await canvasLook(page);
+    check('the product page is painted', first.colours > 8, `${first.colours} colours`);
+    await page.mouse.click(box.x + 258, box.y + 36);                                 // the Cockpit button of the bar
+    await page.waitForTimeout(400);
+    check('a press on the Cockpit button shows the orders: another picture', (await canvasLook(page)).h !== first.h);
+  });
+
 // The widget editor (F# project of fsharp-wasm-ide) draws everything on one canvas, so it is driven by pointer and key
 // events at canvas coordinates and judged by what the canvas shows.  Skipped when this build did not include it.
 if ((await fetch(`${base}/demos/widget-editor/index.html`)).ok)
