@@ -1,35 +1,34 @@
 module Browser.Events
 
 open Fable.Core
-open Browser.Core
 open Browser.Dom
 
 [<Import("on",       "runtime/events.js")>]
-let jsOn (id: Handle) (event: string) (cb: Handle -> unit) : unit = nativeOnly
+let jsOn (el: JsObj) (event: string) (cb: unit -> unit) : unit = nativeOnly
 
 [<Import("off",      "runtime/events.js")>]
-let jsOff (id: Handle) (event: string) : unit = nativeOnly
+let jsOff (el: JsObj) (event: string) : unit = nativeOnly
 
 [<Import("onInput",  "runtime/events.js")>]
-let jsOnInput (id: Handle) (cb: string -> unit) : unit = nativeOnly
+let jsOnInput (el: JsObj) (cb: string -> unit) : unit = nativeOnly
 
 [<Import("onChange",  "runtime/events.js")>]
-let jsOnChange (id: Handle) (cb: string -> unit) : unit = nativeOnly
+let jsOnChange (el: JsObj) (cb: string -> unit) : unit = nativeOnly
 
 [<Import("onPointerDown",   "runtime/events.js")>]
-let jsOnPointerDown (id: Handle) (cb: float -> float -> unit) : unit = nativeOnly
+let jsOnPointerDown (el: JsObj) (cb: float -> float -> unit) : unit = nativeOnly
 
 [<Import("onPointerMove",   "runtime/events.js")>]
-let jsOnPointerMove (id: Handle) (cb: float -> float -> unit) : unit = nativeOnly
+let jsOnPointerMove (el: JsObj) (cb: float -> float -> unit) : unit = nativeOnly
 
 [<Import("onPointerUp",     "runtime/events.js")>]
-let jsOnPointerUp (id: Handle) (cb: float -> float -> unit) : unit = nativeOnly
+let jsOnPointerUp (el: JsObj) (cb: float -> float -> unit) : unit = nativeOnly
 
 [<Import("onPointerCancel", "runtime/events.js")>]
-let jsOnPointerCancel (id: Handle) (cb: unit -> unit) : unit = nativeOnly
+let jsOnPointerCancel (el: JsObj) (cb: unit -> unit) : unit = nativeOnly
 
 [<Import("onKeyDown",       "runtime/events.js")>]
-let jsOnKeyDown (id: Handle) (cb: string -> unit) : unit = nativeOnly
+let jsOnKeyDown (el: JsObj) (cb: string -> unit) : unit = nativeOnly
 
 [<Import("onFrameMessage",  "runtime/events.js")>]
 let jsOnFrameMessage (selector: string) (cb: string -> unit) : unit = nativeOnly
@@ -45,58 +44,58 @@ let jsMeasureSlots (cb: float -> float -> float -> float -> float -> float -> un
 
 // ─── Click / Focus / Blur ────────────────────────────────────────────────────
 
-let onClick    (el: Element) (f: unit -> unit)   = let (El id) = el in jsOn id "click"    (fun _ -> f ())
-let onDblClick (el: Element) (f: unit -> unit)   = let (El id) = el in jsOn id "dblclick" (fun _ -> f ())
-let onFocus    (el: Element) (f: unit -> unit)   = let (El id) = el in jsOn id "focus"    (fun _ -> f ())
-let onBlur     (el: Element) (f: unit -> unit)   = let (El id) = el in jsOn id "blur"     (fun _ -> f ())
-let onSubmit   (el: Element) (f: unit -> unit)   = let (El id) = el in jsOn id "submit"   (fun _ -> f ())
+let onClick    (el: Element) (f: unit -> unit)   = jsOn el.Value "click"    f
+let onDblClick (el: Element) (f: unit -> unit)   = jsOn el.Value "dblclick" f
+let onFocus    (el: Element) (f: unit -> unit)   = jsOn el.Value "focus"    f
+let onBlur     (el: Element) (f: unit -> unit)   = jsOn el.Value "blur"     f
+let onSubmit   (el: Element) (f: unit -> unit)   = jsOn el.Value "submit"   f
 
 // ─── Input / Change ──────────────────────────────────────────────────────────
 
-let onInput  (el: Element) (f: string -> unit) = let (El id) = el in jsOnInput  id f
-let onChange (el: Element) (f: string -> unit) = let (El id) = el in jsOnChange id f
+let onInput  (el: Element) (f: string -> unit) = jsOnInput el.Value f
+let onChange (el: Element) (f: string -> unit) = jsOnChange el.Value f
 
 // ─── Keyboard ────────────────────────────────────────────────────────────────
 
-let onKeyDown  (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "keydown"  (fun _ -> f ())
-let onKeyUp    (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "keyup"    (fun _ -> f ())
-let onKeyPress (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "keypress" (fun _ -> f ())
+let onKeyDown  (el: Element) (f: unit -> unit) = jsOn el.Value "keydown"  f
+let onKeyUp    (el: Element) (f: unit -> unit) = jsOn el.Value "keyup"    f
+let onKeyPress (el: Element) (f: unit -> unit) = jsOn el.Value "keypress" f
 
 // ─── Mouse ───────────────────────────────────────────────────────────────────
 
-let onMouseDown  (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mousedown"  (fun _ -> f ())
-let onMouseUp    (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mouseup"    (fun _ -> f ())
-let onMouseMove  (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mousemove"  (fun _ -> f ())
-let onMouseOver  (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mouseover"  (fun _ -> f ())
-let onMouseOut   (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mouseout"   (fun _ -> f ())
-let onMouseEnter (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mouseenter" (fun _ -> f ())
-let onMouseLeave (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "mouseleave" (fun _ -> f ())
+let onMouseDown  (el: Element) (f: unit -> unit) = jsOn el.Value "mousedown"  f
+let onMouseUp    (el: Element) (f: unit -> unit) = jsOn el.Value "mouseup"    f
+let onMouseMove  (el: Element) (f: unit -> unit) = jsOn el.Value "mousemove"  f
+let onMouseOver  (el: Element) (f: unit -> unit) = jsOn el.Value "mouseover"  f
+let onMouseOut   (el: Element) (f: unit -> unit) = jsOn el.Value "mouseout"   f
+let onMouseEnter (el: Element) (f: unit -> unit) = jsOn el.Value "mouseenter" f
+let onMouseLeave (el: Element) (f: unit -> unit) = jsOn el.Value "mouseleave" f
 
 // ─── Scroll / Resize ─────────────────────────────────────────────────────────
 
-let onScroll (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "scroll" (fun _ -> f ())
-let onResize (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "resize" (fun _ -> f ())
+let onScroll (el: Element) (f: unit -> unit) = jsOn el.Value "scroll" f
+let onResize (el: Element) (f: unit -> unit) = jsOn el.Value "resize" f
 
 // ─── Context menu / Drag ─────────────────────────────────────────────────────
 
-let onContextMenu  (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "contextmenu" (fun _ -> f ())
-let onDragStart    (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "dragstart"   (fun _ -> f ())
-let onDragEnd      (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "dragend"     (fun _ -> f ())
-let onDrop         (el: Element) (f: unit -> unit) = let (El id) = el in jsOn id "drop"        (fun _ -> f ())
+let onContextMenu  (el: Element) (f: unit -> unit) = jsOn el.Value "contextmenu" f
+let onDragStart    (el: Element) (f: unit -> unit) = jsOn el.Value "dragstart"   f
+let onDragEnd      (el: Element) (f: unit -> unit) = jsOn el.Value "dragend"     f
+let onDrop         (el: Element) (f: unit -> unit) = jsOn el.Value "drop"        f
 
 // ─── Detach ───────────────────────────────────────────────────────────────────
 
-let off (el: Element) event = let (El id) = el in jsOff id event
+let off (el: Element) event = jsOff el.Value event
 
 // ─── Dragging ────────────────────────────────────────────────
 
 /// A press on the element, with the pointer captured: the moves and the release come to the element wherever the pointer goes.  (x, y) in viewport pixels.
-let onPointerDown   (el: Element) (f: float -> float -> unit) = let (El id) = el in jsOnPointerDown id f
-let onPointerMove   (el: Element) (f: float -> float -> unit) = let (El id) = el in jsOnPointerMove id f
-let onPointerUp     (el: Element) (f: float -> float -> unit) = let (El id) = el in jsOnPointerUp id f
-let onPointerCancel (el: Element) (f: unit -> unit)           = let (El id) = el in jsOnPointerCancel id f
+let onPointerDown   (el: Element) (f: float -> float -> unit) = jsOnPointerDown el.Value f
+let onPointerMove   (el: Element) (f: float -> float -> unit) = jsOnPointerMove el.Value f
+let onPointerUp     (el: Element) (f: float -> float -> unit) = jsOnPointerUp el.Value f
+let onPointerCancel (el: Element) (f: unit -> unit)           = jsOnPointerCancel el.Value f
 /// A key press on the element, with the key (`"Escape"`, `"ArrowDown"`, `"a"`); `onKeyDown` above says only that one happened.
-let onKeyDownWith   (el: Element) (f: string -> unit)         = let (El id) = el in jsOnKeyDown id f
+let onKeyDownWith   (el: Element) (f: string -> unit)         = jsOnKeyDown el.Value f
 
 /// Call it when the page knows a pointer sequence was a drag, from the release handler or, when Escape ends the drag, while the pointer is still down: the click that the
 /// browser sends to the pressed element after a drag is not a click, and the next one is swallowed (it ends at that click, or at the next press or key).

@@ -11,12 +11,12 @@ written for one purpose, the SDF scene. This module is for programs that want to
 
 - **A module cannot wait for a promise.** Everything asynchronous ends in a callback: `requestDevice onReady onFail`,
   `readFloats`, `readToMemory`, `shaderErrors`, `validate`. In an Elmish program the callback dispatches a message.
-- **Made once, released once.** A device, shader, buffer, pipeline and bind group is a handle in the runtime's store; free
-  buffers with `destroyBuffer`, the rest with `releaseShader` and friends when a program goes on for long.
-- **One frame, no handles.** `submit` makes an encoder and gives it to the queue when its function returns; `renderPass` and
+- **Held as the host's own objects.** A device, shader, buffer, pipeline and bind group is a `JsObj`; what a program lets go of is collected. Only the
+  GPU's own memory is given back by hand: `destroyBuffer`, `destroyTexture`.
+- **One frame.** `submit` makes an encoder and gives it to the queue when its function returns; `renderPass` and
   `computePass` begin and end a pass around theirs. The view of the canvas is taken inside `renderPass`. A frame loop that
   writes a uniform, submits and asks for the next frame leaks nothing.
-- **Structured arguments are text.** Vertex layouts, bind group entries and lists of numbers cross as text, like everywhere
+- **Structured arguments are text.** Vertex layouts and lists of numbers cross as text (bind group entries are put together one at a time, because the buffers are objects of the host), like everywhere
   in this runtime. That is fine for a uniform or a small mesh. For large data, use the linear memory (below).
 
 ## Draw

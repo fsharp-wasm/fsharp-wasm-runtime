@@ -30,7 +30,7 @@ const ctx = { calls: [], fillStyle: '', width: 7, fillRect(...a) { this.calls.pu
 check('.m calls a method of the object that is the first argument, with the rest', g['.fillRect'](ctx, 1, 2, 3, 4) === 4 && ctx.calls[0].join() === '1,2,3,4');
 check('.get: and .set: read and write its property', g['.get:width'](ctx) === 7 && (g['.set:fillStyle'](ctx, 'red'), ctx.fillStyle === 'red'));
 check('a name may carry a #suffix: the same function, another signature', g['.set:fillStyle#obj'](ctx, { gradient: 1 }) === undefined && typeof ctx.fillStyle === 'object' && g['.get:width#num'](ctx) === 7);
-check('a receiver that is null does nothing (a canvas that was not found draws nothing)', g['.fillRect'](null, 1, 2, 3, 4) === undefined && g['.get:width'](undefined) === undefined);
+check('a receiver that is null does nothing (a canvas that was not found draws nothing)', g['.fillRect'](null, 1, 2, 3, 4) === null && g['.get:width'](undefined) === null);
 host.Box = class { constructor(n) { this.n = n; } };
 check('new: makes an object of the host', g['new:Box'](5).n === 5);
 check('a symbol is not a name', g[Symbol.iterator] === undefined);

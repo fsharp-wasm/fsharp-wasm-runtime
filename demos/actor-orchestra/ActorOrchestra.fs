@@ -87,7 +87,7 @@ let update (msg: Msg) (m: Model) : Model * Cmd<Msg> =
     match msg with
     | Run _ when running m.Pool -> m, Cmd.none
     | Run at ->
-        let m = { m with Pool = { m.Pool with Queue = []; Results = []; Total = 0 } }
+        let m = { m with Pool = { m.Pool with Queue = []; Results = Map.empty; Total = 0 } }
         let jobs = [ for i in 1 .. chunkCount -> i, { Seed = i * 7919; Samples = samplesPerChunk } ]
         let m', cmds = step (Submit jobs) { m with StartedAt = at; FinishedAt = 0.0 }
         say ("orchestrator: " + string chunkCount + " chunks of " + string samplesPerChunk + " points submitted") m', cmds
@@ -155,9 +155,9 @@ let private row (dispatch: Dispatch<Msg>) (w: Worker<Chunk>) =
     }
 
 let view (m: Model) (dispatch: Dispatch<Msg>) =
-    let results = List.length m.Pool.Results
+    let results = Map.count m.Pool.Results
     let total = m.Pool.Total
-    let hits = m.Pool.Results |> List.sumBy (fun (_, h) -> float h)
+    let hits = m.Pool.Results |> Map.fold (fun acc _ h -> acc + float h) 0.0
     let pi = if results = 0 then 0.0 else 4.0 * hits / (float results * float samplesPerChunk)
     let seconds = if m.FinishedAt > 0.0 then fixedPoint 2 ((m.FinishedAt - m.StartedAt) / 1000.0) else ""
     let summary =

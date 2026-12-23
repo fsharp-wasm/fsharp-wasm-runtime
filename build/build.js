@@ -382,9 +382,14 @@ function compileDemos(compiler, demos) {
           : compiler.mode === "dll"    ? `dotnet "${compiler.cliDll}" "${projectDir}" --outDir "${outDir}" --noCache`
           : compiler.mode === "dotnet" ? `dotnet run -c Release --project "${compiler.cliProj}" -- "${projectDir}" --outDir "${outDir}" --noCache`
           :                              `"${compiler.bin}" "${join(projectDir, "*.fsproj")}" --lang wasmgc -o "${outDir}"`;
-        // FSharp.Wasm.Core of the checkout the demo belongs to, unless the caller chose one
-        const coreDir = demo.coreDir && join(demoCheckout(demo), demo.coreDir);
-        const env = coreDir && existsSync(coreDir) ? { ...process.env, FSHARP_WASM_CORE_DIR: process.env.FSHARP_WASM_CORE_DIR ?? coreDir } : process.env;
+        // The layers of the checkout the demo belongs to, unless the caller chose them: one copy of each is built (the variables of tools/fw/env.sh of the core), never the demo's and
+        // another one that a library below it carries along as a nested checkout (two Scene types, and the compiler answers a Throw where one meets the other).
+        const env = { ...process.env };
+        if (demo.repo) {
+            const checkout = demoCheckout(demo);
+            const layers = { FSHARP_WASM_CORE_DIR: demo.coreDir && join(checkout, demo.coreDir), FSHARP_GRAPHICS_DIR: join(checkout, "lib/graphics") };
+            for (const [name, dir] of Object.entries(layers)) if (dir && existsSync(dir)) env[name] ??= dir;
+        }
         try {
             execSync(cmd, { cwd: ROOT, stdio: "inherit", env });
         } catch {

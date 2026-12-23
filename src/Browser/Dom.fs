@@ -1,98 +1,105 @@
 module Browser.Dom
 
 open Fable.Core
-open Browser.Core
 
-// ─── Raw JS imports ───────────────────────────────────────────────────────────
+// The elements of the page are values of the host that the program holds (`JsObj`): what is a call of the host is named here (the module "global", runtime/global.js), and what is more than
+// one (an element made in the SVG namespace, a property whose name is data, the merge of a rendered view into the page) is a function of runtime/dom.js that takes the element itself.
 
+// ─── Calls of the host ────────────────────────────────────────────────────────────────────────────
+[<Import("document.createTextNode", "global")>]
+let private jsCreateTextNode (text: string) : JsObj = nativeOnly
+[<Import(".set:textContent", "global")>]
+let private jsSetTextContent (el: JsObj) (text: string) : unit = nativeOnly
+[<Import(".set:innerHTML", "global")>]
+let private jsSetInnerHtml (el: JsObj) (html: string) : unit = nativeOnly
+[<Import(".appendChild", "global")>]
+let private jsAppendChild (parent: JsObj) (child: JsObj) : unit = nativeOnly
+[<Import(".removeChild", "global")>]
+let private jsRemoveChild (parent: JsObj) (child: JsObj) : unit = nativeOnly
+[<Import(".remove", "global")>]
+let private jsRemove (el: JsObj) : unit = nativeOnly
+[<Import(".setAttribute", "global")>]
+let private jsSetAttribute (el: JsObj) (key: string) (v: string) : unit = nativeOnly
+[<Import(".removeAttribute", "global")>]
+let private jsRemoveAttribute (el: JsObj) (key: string) : unit = nativeOnly
+[<Import(".querySelector", "global")>]
+let private jsQuerySelector (el: JsObj) (sel: string) : JsObj = nativeOnly
+[<Import("document.getElementById", "global")>]
+let private jsGetById (id: string) : JsObj = nativeOnly
+[<Import("get:document.body", "global")>]
+let private jsBody () : JsObj = nativeOnly
+[<Import("get:document.documentElement", "global")>]
+let private jsRoot () : JsObj = nativeOnly
+[<Import("getComputedStyle", "global")>]
+let private jsComputedStyle (el: JsObj) : JsObj = nativeOnly
+[<Import(".getPropertyValue", "global")>]
+let private jsPropertyValue (style: JsObj) (name: string) : string = nativeOnly
+[<Import(".set:value", "global")>]
+let private jsSetValue (el: JsObj) (value: string) : unit = nativeOnly
+[<Import(".focus", "global")>]
+let private jsFocus (el: JsObj) : unit = nativeOnly
+[<Import("get:innerHeight", "global")>]
+let private jsViewportHeight () : float = nativeOnly
+
+// ─── What is a function of runtime/dom.js ────────────────────────────────────────────────────────
 [<Import("createElement",   "runtime/dom.js")>]
-let jsCreateElement (tag: string) : Handle = nativeOnly
-[<Import("createTextNode",  "runtime/dom.js")>]
-let jsCreateTextNode (text: string) : Handle = nativeOnly
-[<Import("setTextContent",  "runtime/dom.js")>]
-let jsSetTextContent (id: Handle) (text: string) : unit = nativeOnly
-[<Import("setInnerHtml",    "runtime/dom.js")>]
-let jsSetInnerHtml (id: Handle) (html: string) : unit = nativeOnly
-[<Import("appendChild",     "runtime/dom.js")>]
-let jsAppendChild (parent: Handle) (child: Handle) : unit = nativeOnly
-[<Import("removeChild",     "runtime/dom.js")>]
-let jsRemoveChild (parent: Handle) (child: Handle) : unit = nativeOnly
-[<Import("removeElement",   "runtime/dom.js")>]
-let jsRemoveElement (id: Handle) : unit = nativeOnly
-[<Import("setAttribute",    "runtime/dom.js")>]
-let jsSetAttribute (id: Handle) (key: string) (v: string) : unit = nativeOnly
-[<Import("removeAttribute", "runtime/dom.js")>]
-let jsRemoveAttribute (id: Handle) (key: string) : unit = nativeOnly
-[<Import("setClassName",    "runtime/dom.js")>]
-let jsSetClassName (id: Handle) (cls: string) : unit = nativeOnly
+let private jsCreateElement (tag: string) : JsObj = nativeOnly
 [<Import("setStyle",        "runtime/dom.js")>]
-let jsSetStyle (id: Handle) (prop: string) (v: string) : unit = nativeOnly
-[<Import("clearInnerHtml",  "runtime/dom.js")>]
-let jsClearInnerHtml (id: Handle) : unit = nativeOnly
-[<Import("querySelector",   "runtime/dom.js")>]
-let jsQuerySelector (id: Handle) (sel: string) : Handle = nativeOnly
-[<Import("getById",         "runtime/dom.js")>]
-let jsGetById (id: string) : Handle = nativeOnly
-[<Import("cssVar", "runtime/dom.js")>]
-let jsCssVar (name: string) : string = nativeOnly
+let private jsSetStyle (el: JsObj) (prop: string) (value: string) : unit = nativeOnly
 [<Import("getValue",        "runtime/dom.js")>]
-let jsGetValue (id: Handle) : string = nativeOnly
-[<Import("setValue",        "runtime/dom.js")>]
-let jsSetValue (id: Handle) (value: string) : unit = nativeOnly
-[<Import("focus",           "runtime/dom.js")>]
-let jsFocus (id: Handle) : unit = nativeOnly
+let private jsGetValue (el: JsObj) : string = nativeOnly
 [<Import("scrollIntoView",  "runtime/dom.js")>]
-let jsScrollIntoView (id: Handle) : unit = nativeOnly
+let private jsScrollIntoView (el: JsObj) : unit = nativeOnly
 [<Import("scrollBy",        "runtime/dom.js")>]
-let jsScrollBy (dx: float) (dy: float) : unit = nativeOnly
-[<Import("viewportHeight",  "runtime/dom.js")>]
-let jsViewportHeight () : float = nativeOnly
+let private jsScrollBy (dx: float) (dy: float) : unit = nativeOnly
 [<Import("morphChildrenOf", "runtime/dom.js")>]
-let jsMorphChildren (parent: Handle) (scratch: Handle) : unit = nativeOnly
+let private jsMorphChildren (parent: JsObj) (scratch: JsObj) : unit = nativeOnly
 
-// ─── Typed Element wrapper ────────────────────────────────────────────────────
+// ─── Typed Element wrapper ─────────────────────────────────────────────
 
-/// Typed wrapper around a DOM element handle.
-type Element = El of Handle with
-    member e.Handle = let (El h) = e in h
+/// Typed wrapper around a DOM element: the host's own value, held as it is.
+type Element = El of JsObj with
+    member e.Value = let (El o) = e in o
 
 module Element =
     let create tag       = El (jsCreateElement tag)
     let text s           = El (jsCreateTextNode s)
     let ofId domId       = El (jsGetById domId)
-    let ofHandle h       = El h
-    let nil              = El 0
-    let isValid (El h)   = h <> 0
-    let body ()          = El Browser.Core.body
+    /// The element that a host callback hands over (a web component's own element).
+    let ofObj (o: JsObj) = El o
+    let nil              = El null
+    let isValid (El o)   = not (isNull o)
+    let body ()          = El (jsBody ())
 
 /// The value of a CSS custom property of the page (`cssVar "--fw-primary"`): the colours of the brand as the page has them, in its theme (light or dark).
-let cssVar (name: string) : string = jsCssVar name
+let cssVar (name: string) : string = (jsPropertyValue (jsComputedStyle (jsRoot ())) name).Trim()
 
 // ─── DOM operations ───────────────────────────────────────────────────────────
 
-let append (El parent) (El child) = jsAppendChild parent child
-let removeFrom (El parent) (El child) = jsRemoveChild parent child
-let remove (El id) = jsRemoveElement id
+let append (El parent) (El child) = if not (isNull child) then jsAppendChild parent child
+let removeFrom (El parent) (El child) = if not (isNull child) then jsRemoveChild parent child
+let remove (El el) = jsRemove el
 
-let setText  (El id) text         = jsSetTextContent id text
-let setHtml  (El id) html         = jsSetInnerHtml id html
-let setAttr  (El id) key value    = jsSetAttribute id key value
-let removeAttr (El id) key        = jsRemoveAttribute id key
-let setClass (El id) cls          = jsSetClassName id cls
-let setStyle (El id) prop value   = jsSetStyle id prop value
-let clear    (El id)              = jsClearInnerHtml id
+let setText  (El el) text         = jsSetTextContent el text
+let setHtml  (El el) html         = jsSetInnerHtml el html
+/// An empty name is "no attribute" (`disabled false` yields one), not an error.
+let setAttr  (El el) key value    = if key <> "" then jsSetAttribute el key value
+let removeAttr (El el) key        = jsRemoveAttribute el key
+/// The attribute, not `className`: that of an SVG element is not a string.
+let setClass (El el) cls          = jsSetAttribute el "class" cls
+let setStyle (El el) prop value   = jsSetStyle el prop value
+let clear    (El el)              = jsSetInnerHtml el ""
 
-let querySelector (El id) sel     = El (jsQuerySelector id sel)
+let querySelector (El el) sel     = El (jsQuerySelector el sel)
 
-let getValue (El id)              = jsGetValue id
-let setValue (El id) value        = jsSetValue id value
-let focus    (El id)              = jsFocus id
-let scrollIntoView (El id)        = jsScrollIntoView id
+let getValue (El el)              = jsGetValue el
+let setValue (El el) value        = jsSetValue el value
+let focus    (El el)              = jsFocus el
+let scrollIntoView (El el)        = jsScrollIntoView el
 /// Scroll the page by (dx, dy) CSS px at once.
 let scrollBy (dx: float) (dy: float) = jsScrollBy dx dy
 /// The height of the window's viewport in CSS px.
 let viewportHeight () : float = jsViewportHeight ()
 
-/// Make the children of `parent` equal to those of `scratch` (a tree built off-document), reusing the elements that are
-/// already on the page; `scratch`'s handles are released.  See `morphChildren` in runtime/dom.js.
+/// Make the children of `parent` equal to those of `scratch` (a tree built off-document), reusing the elements that are already on the page.  See `morphChildren` in runtime/dom.js.
 let morphChildren (El parent) (El scratch) = jsMorphChildren parent scratch

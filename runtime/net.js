@@ -1,5 +1,3 @@
-import { save } from "./core.js";
-
 /**
  * One HTTP request.  A module cannot wait for a promise, so the answer comes to the callback: `cb(status, body)`, the body as text.
  * The status is 0 when no answer arrived at all (the network failed, the host is unknown, CORS refused), so that a failure is a
@@ -15,39 +13,18 @@ export const request = (method, url, body, headers, cb) => {
     })();
 };
 
-const parse = (text) => { try { return save(JSON.parse(text)); } catch { return 0; } };
+const parse = (text) => { try { return JSON.parse(text); } catch { return null; } };
 
 export const fetchText = (url, cb) => request("GET", url, "", "", (_, text) => cb(text));
 
-/** The parsed body as a handle to the JS value (0 when it is not JSON). */
+/** The parsed body, the JS value itself (null when it is not JSON). */
 export const fetchJson = (url, cb) => request("GET", url, "", "", (_, text) => cb(parse(text)));
 
 /** `body` is JSON text already; the answer is parsed as in fetchJson. */
 export const postJson = (url, body, cb) => request("POST", url, body, "content-type: application/json", (_, text) => cb(parse(text)));
 
-export const wsOpen = (url) => save(new WebSocket(url));
-
-export const wsSend = (id, msg) => {
-    const ws = get(id);
-    if (ws && ws.readyState === WebSocket.OPEN) ws.send(msg);
-};
-
-export const wsOnMessage = (id, cb) => {
-    const ws = get(id);
-    if (ws) ws.onmessage = (e) => cb(e.data);
-};
-
-export const wsOnOpen = (id, cb) => {
-    const ws = get(id);
-    if (ws) ws.onopen = () => cb(id);
-};
-
-export const wsOnClose = (id, cb) => {
-    const ws = get(id);
-    if (ws) ws.onclose = () => cb(id);
-};
-
-export const wsClose = (id) => {
-    const ws = get(id);
-    if (ws) ws.close();
-};
+/**
+ * A WebSocket is the host's own object (`new:WebSocket`, `.set:onmessage`, `.close` of the module "global"); what is more than a call is that a send before the
+ * connection is open (or after it closed) throws in the host, and a module has no way to catch it: it is dropped, as a message to a closed socket is.
+ */
+export const wsSend = (ws, msg) => { if (ws?.readyState === WebSocket.OPEN) ws.send(msg); };

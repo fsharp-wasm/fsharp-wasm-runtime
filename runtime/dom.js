@@ -1,52 +1,25 @@
-import { save, get, drop } from "./core.js";
 import { adoptHandlers } from "./events.js";
 
-// node → handle, so the handles of a view that was merged into the page can be released (see morphChildren)
-const handles = new WeakMap();
-const create  = (node) => { handles.set(node, save(node)); return handles.get(node); };
+// The elements of the page are values of the module (`JsObj`, an externref): nothing here is looked up by a number, and what a module holds is collected when it lets go of it.  What is
+// still a function of this file is what a program cannot name as a call of the host: an element made in the SVG namespace by its tag, a property whose name is data (`style[prop]`),
+// a value that is `""` where the element has none, the options of `scrollIntoView` and `scrollBy`, and the merge of a rendered view into the page.
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The tags of SVG: such an element made by `createElement` is an unknown HTML element, which draws nothing, so it is created in the SVG namespace. */
 const SVG_TAGS = new Set(["svg", "g", "path", "circle", "ellipse", "line", "polyline", "polygon", "rect", "defs", "use", "symbol", "clipPath", "linearGradient", "radialGradient", "stop", "text", "tspan"]);
 
-export const createElement    = (tag)        => create(SVG_TAGS.has(tag) ? document.createElementNS(SVG_NS, tag) : document.createElement(tag));
-export const createTextNode   = (text)       => create(document.createTextNode(text));
-export const setTextContent   = (id, text)   => { const el = get(id); if (el) el.textContent = text; };
-export const setInnerHtml     = (id, html)   => { const el = get(id); if (el) el.innerHTML = html; };
-export const appendChild      = (parentId, childId) => { const p = get(parentId), c = get(childId); if (p && c) p.appendChild(c); };
-export const removeChild      = (parentId, childId) => { const p = get(parentId), c = get(childId); if (p && c) p.removeChild(c); };
-export const removeElement    = (id)         => { const el = get(id); if (el) el.remove(); drop(id); };
-// an empty name is "no attribute" (`disabled false` yields one), not an error
-export const setAttribute     = (id, key, value) => { const el = get(id); if (el && key) el.setAttribute(key, value); };
-export const removeAttribute  = (id, key)    => { const el = get(id); if (el) el.removeAttribute(key); };
-// the attribute, not `className`: that of an SVG element is not a string
-export const setClassName     = (id, cls)    => { const el = get(id); if (el) el.setAttribute("class", cls); };
-export const setStyle         = (id, prop, value) => { const el = get(id); if (el) el.style[prop] = value; };
-export const clearInnerHtml   = (id)         => { const el = get(id); if (el) el.innerHTML = ""; };
-export const querySelector    = (id, sel)    => { const el = get(id); if (!el) return 0; const found = el.querySelector(sel); return found ? save(found) : 0; };
-export const getById          = (id)         => { const el = document.getElementById(id); return el ? save(el) : 0; };
-/** The value of a CSS custom property of the page (`--fw-primary`): the colours of the brand as the page has them, in its theme (light or dark). */
-export const cssVar           = (name)       => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const getValue         = (id)         => { const el = get(id); return el ? (el.value || "") : ""; };
-export const setValue         = (id, v)      => { const el = get(id); if (el) el.value = v; };
-export const focus            = (id)         => { const el = get(id); if (el) el.focus(); };
-export const scrollIntoView   = (id)         => { const el = get(id); if (el) el.scrollIntoView({ behavior: "smooth" }); };
+export const createElement  = (tag)      => SVG_TAGS.has(tag) ? document.createElementNS(SVG_NS, tag) : document.createElement(tag);
+export const setStyle       = (el, prop, value) => { if (el) el.style[prop] = value; };
+export const getValue       = (el)       => (el ? (el.value || "") : "");
+export const scrollIntoView = (el)       => { if (el) el.scrollIntoView({ behavior: "smooth" }); };
 /** Scroll the page by (dx, dy) CSS px at once, as a drag does that is near the edge of the window. */
-export const scrollBy           = (dx, dy)     => { window.scrollBy({ left: dx, top: dy, behavior: "instant" }); };
-/** The height of the window's viewport in CSS px. */
-export const viewportHeight     = ()           => window.innerHeight;
+export const scrollBy       = (dx, dy)   => { window.scrollBy({ left: dx, top: dy, behavior: "instant" }); };
 
 // ─── Reconciliation ──────────────────────────────────────────────────────────
 
 const isCheck = (el) => el.nodeName === "INPUT" && (el.type === "checkbox" || el.type === "radio");
 const keyOf   = (n) => (n.nodeType === 1 ? n.getAttribute("data-key") : null);
 const sameKind = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName;
-
-const releaseHandles = (node) => {
-    const id = handles.get(node);
-    if (id !== undefined) { drop(id); handles.delete(node); }
-    node.childNodes.forEach(releaseHandles);
-};
 
 const syncAttributes = (live, next) => {
     for (const { name } of [...live.attributes]) if (!next.hasAttribute(name)) live.removeAttribute(name);
@@ -107,10 +80,8 @@ const morphChildren = (live, next) => {
     for (const c of [...live.childNodes]) if (!kept.has(c)) live.removeChild(c);
 };
 
-/** Merge the view built under `scratchId` into the children of `parentId`, then release the handles of that view. */
-export const morphChildrenOf = (parentId, scratchId) => {
-    const live = get(parentId), next = get(scratchId);
+/** Merge the view built under `next` into the children of `live`. */
+export const morphChildrenOf = (live, next) => {
     if (!live || !next) return;
-    releaseHandles(next);
     morphChildren(live, next);
 };

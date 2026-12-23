@@ -6,8 +6,6 @@
  * the clock.  What goes in is numbers only: `send(process, job, a, b)`.  `kill` is the host ending a process (the handlers are taken off first, so that it is not heard of again; the module
  * knows that it did it); `crash` asks the worker to fail by itself, which is how a process dies when nobody kills it.
  */
-import { save, get } from "./core.js";
-
 export const spawn = (url, onReady, onReply, onExit) => {
     const w = new Worker(url, { type: "module" });
     w.onmessage = (e) => {
@@ -17,13 +15,12 @@ export const spawn = (url, onReady, onReply, onExit) => {
         else onReply(m.job, m.value, performance.now());
     };
     w.onerror = () => onExit(performance.now());
-    return save(w);
+    return w;
 };
 
-export const send = (id, job, a, b) => { get(id)?.postMessage({ job, a, b }); };
-export const crash = (id) => { get(id)?.postMessage({ crash: true }); };
-export const kill = (id) => {
-    const w = get(id);
+export const send = (w, job, a, b) => { w?.postMessage({ job, a, b }); };
+export const crash = (w) => { w?.postMessage({ crash: true }); };
+export const kill = (w) => {
     if (!w) return;
     w.onmessage = null; w.onerror = null;
     w.terminate();

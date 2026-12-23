@@ -21,7 +21,7 @@ Thank you for your interest in contributing to fsharp-wasm-runtime!
 
 ### JS Glue Modules
 - Keep modules small and focused
-- Use the shared handle store from `core.js`
+- Hold the host's own objects as they are (`JsObj`); name a plain call of the host as an `[<Import("obj.method", "global")>]` (`runtime/global.js`) and write JavaScript only for what is more than a call
 - Export pure functions (no classes)
 - Document each export
 

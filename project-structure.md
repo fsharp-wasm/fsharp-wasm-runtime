@@ -72,7 +72,7 @@ fsharp-wasm-runtime/
 │   └── copilot-instructions.md     # Full-spec enforcement for Copilot
 │
 ├── runtime/                        # Thin JS glue (ES modules, < 400 LOC total)
-│   ├── core.js
+│   ├── memory.js
 │   ├── dom.js
 │   ├── events.js
 │   ├── canvas.js

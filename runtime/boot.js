@@ -13,14 +13,13 @@
  *   4. Updates #status (if present) with load state.
  */
 
-import * as coreModule      from "./core.js";
+import * as memoryModule    from "./memory.js";
 import * as domModule       from "./dom.js";
 import * as eventsModule    from "./events.js";
 import * as canvasModule    from "./canvas.js";
 import * as netModule       from "./net.js";
 import * as cookiesModule   from "./cookies.js";
 import * as pubsubModule    from "./pubsub.js";
-import * as workersModule   from "./workers.js";
 import * as actorsModule    from "./actors.js";
 import * as timingModule    from "./timing.js";
 import * as indexeddbModule from "./indexeddb.js";
@@ -84,14 +83,12 @@ function buildImports(getInstance, replace = {}) {
 /** The glue modules by the path the compiler imports them under (a page can replace one: see `boot`). */
 function imports() {
     return {
-        "runtime/core.js":       coreModule,
         "runtime/dom.js":        domModule,
         "runtime/events.js":     eventsModule,
         "runtime/canvas.js":     canvasModule,
         "runtime/net.js":        netModule,
         "runtime/cookies.js":    cookiesModule,
         "runtime/pubsub.js":     pubsubModule,
-        "runtime/workers.js":    workersModule,
         "runtime/actors.js":     actorsModule,
         "runtime/timing.js":     timingModule,
         "runtime/indexeddb.js":  indexeddbModule,
@@ -137,7 +134,7 @@ export async function boot({ wasm, entry, imports: replace }) {
         }
 
         ({ instance } = await WebAssembly.instantiateStreaming(response, imports, COMPILE_OPTIONS));
-        coreModule.setInstance(instance);
+        memoryModule.setInstance(instance);
 
         const entryFn = instance.exports[entry];
         if (typeof entryFn !== "function") {

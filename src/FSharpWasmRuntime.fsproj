@@ -32,7 +32,6 @@
     <Compile Include="Interop.fs" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
 
     <!-- Browser core modules -->
-    <Compile Include="Browser/Core.fs" />
     <Compile Include="Browser/Dom.fs" />
     <Compile Include="Browser/Events.fs" />
     <Compile Include="Browser/Canvas.fs" />
