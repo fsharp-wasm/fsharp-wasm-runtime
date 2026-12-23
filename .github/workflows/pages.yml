@@ -11,6 +11,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # deploy-pages lists the artifacts of this run ("Found 0 artifact(s)" without it, when the token may not read them)
+  actions: read
 
 concurrency:
   group: pages
