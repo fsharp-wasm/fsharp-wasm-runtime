@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storefront and cockpit — fsharp-wasm-ecommerce</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    #gfx { display: block; width: 100%; height: min(82vh, 820px); min-height: 420px; border-radius: var(--pico-border-radius);
+           background: #f5f3ef; outline: none; touch-action: none; }
+    #gfx:focus-visible { box-shadow: 0 0 0 3px var(--pico-primary-focus); }
+    .hint { font-size: .85rem; opacity: .7; }
+  </style>
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-compact data-here="Storefront and cockpit"></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <a href="../../index.html">← All Demos</a>
+      <span>F# → WasmGC</span>
+    </nav>
+    <hgroup>
+      <h1>Storefront and cockpit — fsharp-wasm-ecommerce</h1>
+      <p>A shop on the stack. The furniture is <em>configured</em>: the wood, the width, the legs and the finish, with rules between them (folding legs do not carry the widest top, walnut is oiled), a picture drawn from what is chosen and a price that follows. The cart takes promotion codes (<code>WELCOME10</code>, <code>SAVE50</code>), shows shipping and tax, and places the order. The <strong>Cockpit</strong> button of the bar is the face of the same module that the owner works in: the orders as a list (filter by status, sort by a column, export as CSV) and the selected order moved on by the state machine. Written in F# and compiled to WebAssembly GC; drawn onto one canvas.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+
+    <canvas id="gfx" tabindex="0" aria-label="Storefront canvas"></canvas>
+    <p class="hint">Choose options, <em>Add to cart</em>, write a code in the cart and press <kbd>Enter</kbd>, <em>Place the order</em>. Then press <em>Cockpit</em>: the orders of the demo shop (120 of them) and yours; press a row and a move (<em>Mark as paid</em>, <em>Send</em> …) to change its status. The source is <a href="https://github.com/fsharp-wasm/fsharp-wasm-ecommerce">fsharp-wasm-ecommerce</a>. Drawn with <strong id="renderer">…</strong>; <a href="?renderer=webgpu">WebGPU</a> or <a href="?">Canvas 2D</a>.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    import * as canvas2d from "../../runtime/gfx.js";
+
+    // ?renderer=webgpu draws the same module with WebGPU (runtime/gfx-gpu.js); without a GPU the page says so and draws with Canvas 2D.  ?offscreen keeps the canvas empty and
+    // leaves the picture to window.__gpu.readPixels() (the test of the renderer reads it there).
+    const params = new URLSearchParams(location.search);
+    let host = canvas2d, imports, name = "Canvas 2D";
+    if (params.get("renderer") === "webgpu") {
+      const gpu = await import("../../runtime/gfx-gpu.js");
+      if (await gpu.ready("gfx", { present: !params.has("offscreen") })) { host = gpu; imports = { "runtime/gfx.js": gpu }; name = "WebGPU"; window.__gpu = gpu; }
+      else name = "Canvas 2D (no WebGPU in this browser)";
+    }
+    const instance = await boot({ wasm: new URL("StorefrontApp.wasm", import.meta.url), entry: "start", imports });
+    if (instance) { host.mount(instance, "gfx"); window.__instance = instance; document.getElementById("renderer").textContent = name; }
+  </script>
+</body>
+</html>

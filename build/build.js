@@ -292,6 +292,26 @@ const ALL_DEMOS = [
         desc:   "A ledger of a million journal lines as a pivot table that folds to its totals, turns, and opens the lines behind a cell as a tab; the budget is written with numbers and formulas, every step is on a tape; drawn onto one canvas.",
     },
     {
+        // The F# project lives in fsharp-wasm-saas; this repo holds its page.  Built when a checkout is found next to this one (or FSHARP_WASM_SAAS_DIR).
+        name:   "saas",
+        repo:   "fsharp-wasm-saas",
+        repoEnv: "FSHARP_WASM_SAAS_DIR",
+        project: "src/Saas.Browser",
+        coreDir: "lib/fsharp-wasm-core",
+        title:  "SaaS boilerplate — fsharp-wasm-saas",
+        desc:   "Sign-in with roles, a workspace shell, a dashboard, a data view of 1 800 customers (sort, filter, CSV export), plans and settings: a product written in F# on the gui library and drawn onto one canvas.",
+    },
+    {
+        // The F# project lives in fsharp-wasm-ecommerce; this repo holds its page.  Built when a checkout is found next to this one (or FSHARP_WASM_ECOMMERCE_DIR).
+        name:   "storefront",
+        repo:   "fsharp-wasm-ecommerce",
+        repoEnv: "FSHARP_WASM_ECOMMERCE_DIR",
+        project: "src/Storefront.Browser",
+        coreDir: "lib/fsharp-wasm-core",
+        title:  "Storefront and cockpit — fsharp-wasm-ecommerce",
+        desc:   "A shop whose furniture is configured (rules between the choices, a price that follows), a cart with promotion codes, the order, and the cockpit that lists the orders and moves them on.",
+    },
+    {
         // The F# project lives in fsharp-wasm-embedded (the universal shell); this repo holds its page.  Built when a checkout is found next to this one (or FSHARP_WASM_EMBEDDED_DIR).
         name:   "wasmos",
         repo:   "fsharp-wasm-embedded",

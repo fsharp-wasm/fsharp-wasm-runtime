@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SaaS boilerplate — fsharp-wasm-saas</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <style>
+    #gfx { display: block; width: 100%; height: min(82vh, 820px); min-height: 420px; border-radius: var(--pico-border-radius);
+           background: #f5f3ef; outline: none; touch-action: none; }
+    #gfx:focus-visible { box-shadow: 0 0 0 3px var(--pico-primary-focus); }
+    .hint { font-size: .85rem; opacity: .7; }
+  </style>
+  <script src="../../runtime/embed.js"></script>
+  <script src="../../runtime/frame.js" data-compact data-here="SaaS boilerplate"></script>
+</head>
+<body>
+  <header class="container">
+    <nav>
+      <a href="../../index.html">← All Demos</a>
+      <span>F# → WasmGC</span>
+    </nav>
+    <hgroup>
+      <h1>SaaS boilerplate — fsharp-wasm-saas</h1>
+      <p>A product, not a widget gallery: sign-in with four demo accounts and their roles, the workspace in the shell of the gui library, a dashboard with charts, a data view of 1 800 customers (a stable sort by a column, a status filter, a search that is a line of text with a caret and a clipboard, and an export as a CSV file), plans that are bought and refused for what the workspace uses, and settings. Written in F# and compiled to WebAssembly GC; the whole interface is drawn by the module onto one canvas.</p>
+    </hgroup>
+  </header>
+
+  <main class="container">
+    <article id="status-banner"><p id="status">Loading…</p></article>
+
+    <canvas id="gfx" tabindex="0" aria-label="SaaS boilerplate canvas"></canvas>
+    <p class="hint">Press one of the demo accounts (Owner, Admin, Member, Viewer) and <em>Sign in</em>. In the data view press a column header to sort, a chip to filter, <em>Export CSV</em> to download what is on show. In every field the caret moves with the arrow keys, <kbd>Shift</kbd> selects, <kbd>Ctrl</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>V</kbd> use the clipboard. The source is <a href="https://github.com/fsharp-wasm/fsharp-wasm-saas">fsharp-wasm-saas</a>. Drawn with <strong id="renderer">…</strong>; <a href="?renderer=webgpu">WebGPU</a> or <a href="?">Canvas 2D</a>.</p>
+  </main>
+
+  <script type="module">
+    import { boot } from "../../runtime/boot.js";
+    import * as canvas2d from "../../runtime/gfx.js";
+
+    // ?renderer=webgpu draws the same module with WebGPU (runtime/gfx-gpu.js); without a GPU the page says so and draws with Canvas 2D.  ?offscreen keeps the canvas empty and
+    // leaves the picture to window.__gpu.readPixels() (the test of the renderer reads it there).
+    const params = new URLSearchParams(location.search);
+    let host = canvas2d, imports, name = "Canvas 2D";
+    if (params.get("renderer") === "webgpu") {
+      const gpu = await import("../../runtime/gfx-gpu.js");
+      if (await gpu.ready("gfx", { present: !params.has("offscreen") })) { host = gpu; imports = { "runtime/gfx.js": gpu }; name = "WebGPU"; window.__gpu = gpu; }
+      else name = "Canvas 2D (no WebGPU in this browser)";
+    }
+    const instance = await boot({ wasm: new URL("SaasApp.wasm", import.meta.url), entry: "start", imports });
+    if (instance) { host.mount(instance, "gfx"); window.__instance = instance; document.getElementById("renderer").textContent = name; }
+  </script>
+</body>
+</html>
