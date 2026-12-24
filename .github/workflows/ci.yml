@@ -26,6 +26,8 @@ jobs:
         run: node tests/e2e/events.mjs
       - name: Keys (what the glue tells a module about the keyboard)
         run: node tests/e2e/keys.mjs
+      - name: Storage (localStorage and IndexedDB answer every operation, a failure included)
+        run: node tests/e2e/storage.mjs
       - name: Audio (silent until the first press, a cap on the voices, mute)
         run: node tests/e2e/audio.mjs
       - name: Files (a text handed to the person as a download)
