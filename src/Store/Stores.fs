@@ -51,3 +51,20 @@ module Stores =
         fun httpMethod url headers body k ->
             Net.request httpMethod url body headers (fun status text ->
                 if status = 0 then k (Error "no answer (the network is down, or the server does not allow this origin)") else k (Ok(status, text)))
+
+    /// The store that the address of the page asks for: `?store=local` (the default), `?store=indexeddb`, or `?store=surreal` with the server in `surreal=http://host:8000` and the namespace and
+    /// database in `ns` and `db` (`app` and `app` when they are not given).  `table` names the table (`doc`), `token` is a bearer token for the server.  The documents of an application are kept under
+    /// `prefix`.  A token in an address is in the history and in the logs of every server it passes: it is for a development server, and a product asks the person for it in its own form.
+    let ofLocation (prefix: string) : Store =
+        let param (name: string) (fallback: string) = (match Location.queryParam name with "" -> fallback | v -> v)
+        let inner =
+            match param "store" "local" with
+            | "indexeddb" -> indexedDb "fsharp-wasm"
+            | "surreal" ->
+                let url = param "surreal" ""
+                if url = "" then Store.unavailable "?store=surreal needs the server in ?surreal=http://host:8000"
+                else
+                    let auth = (match param "token" "" with "" -> Surreal.NoAuth | t -> Surreal.Bearer t)
+                    Surreal.store { Url = url; Namespace = param "ns" "app"; Database = param "db" "app"; Table = param "table" "doc"; Auth = auth } http
+            | _ -> local
+        Store.prefixed prefix inner
