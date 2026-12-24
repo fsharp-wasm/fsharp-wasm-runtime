@@ -12,6 +12,13 @@ let private jsDownload (fileName: string) (mimeType: string) (text: string) : un
 let download (fileName: string) (mimeType: string) (text: string) : unit =
     jsDownload fileName mimeType text
 
+[<Import("downloadBytes", "runtime/files.js")>]
+let private jsDownloadBytes (fileName: string) (mimeType: string) (bytes: string) : unit = nativeOnly
+
+/// `download` for a file that is not text (a workbook, a ZIP, an image).
+let downloadBytes (fileName: string) (mimeType: string) (bytes: byte[]) : unit =
+    jsDownloadBytes fileName mimeType (System.String(Array.map char bytes))
+
 [<Import("pick", "runtime/files.js")>]
 let private jsPick (accept: string) (onFile: string -> string -> unit) : unit = nativeOnly
 

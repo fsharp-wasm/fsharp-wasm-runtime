@@ -30,6 +30,8 @@ import * as channelModule   from "./channel.js";
 import * as audioModule from "./audio.js";
 import * as filesModule from "./files.js";
 import * as locationModule  from "./location.js";
+import * as vaultModule     from "./vault.js";
+import * as offlineModule   from "./offline.js";
 import * as pointerModule   from "./pointer.js";
 import * as componentsModule from "./components.js";
 import * as gfxModule      from "./gfx.js";
@@ -101,6 +103,8 @@ function imports() {
         "runtime/audio.js":      audioModule,
         "runtime/files.js":      filesModule,
         "runtime/location.js":   locationModule,
+        "runtime/vault.js":      vaultModule,
+        "runtime/offline.js":    offlineModule,
         "runtime/pointer.js":    pointerModule,
         "runtime/components.js": componentsModule,
         "runtime/gfx.js":       gfxModule,

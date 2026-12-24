@@ -50,6 +50,8 @@
     <Compile Include="Browser/Channel.fs" />
     <Compile Include="Browser/Audio.fs" />
     <Compile Include="Browser/Files.fs" />
+    <Compile Include="Browser/Vault.fs" />
+    <Compile Include="Browser/Offline.fs" />
     <Compile Include="Browser/Location.fs" />
     <Compile Include="Browser/Css.fs" />
     <Compile Include="Browser/WasmMemory.fs" />

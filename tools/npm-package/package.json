@@ -22,6 +22,8 @@
     "./files": "./runtime/files.js",
     "./cookies": "./runtime/cookies.js",
     "./location": "./runtime/location.js",
+    "./vault": "./runtime/vault.js",
+    "./offline": "./runtime/offline.js",
     "./pointer": "./runtime/pointer.js",
     "./events": "./runtime/events.js",
     "./gfx": "./runtime/gfx.js",
