@@ -19,3 +19,10 @@ let private jsPick (accept: string) (onFile: string -> string -> unit) : unit = 
 /// (".json,application/json"; "" offers every file).  Nothing is called when the dialog is cancelled.
 let pick (accept: string) (onFile: string -> string -> unit) : unit =
     jsPick accept onFile
+
+[<Import("pickBytes", "runtime/files.js")>]
+let private jsPickBytes (accept: string) (onFile: string -> string -> unit) : unit = nativeOnly
+
+/// `pick` for a file that is not text (a ZIP, a DOCX, an image): `onFile fileName bytes`.
+let pickBytes (accept: string) (onFile: string -> byte[] -> unit) : unit =
+    jsPickBytes accept (fun name text -> onFile name (Array.init text.Length (fun i -> byte text.[i])))
