@@ -23,6 +23,7 @@ import * as pubsubModule    from "./pubsub.js";
 import * as actorsModule    from "./actors.js";
 import * as timingModule    from "./timing.js";
 import * as indexeddbModule from "./indexeddb.js";
+import * as storageModule   from "./storage.js";
 import * as gpuModule       from "./gpu.js";
 import * as clipboardModule from "./clipboard.js";
 import * as audioModule from "./audio.js";
@@ -92,6 +93,7 @@ function imports() {
         "runtime/actors.js":     actorsModule,
         "runtime/timing.js":     timingModule,
         "runtime/indexeddb.js":  indexeddbModule,
+        "runtime/storage.js":    storageModule,
         "runtime/gpu.js":        gpuModule,
         "runtime/clipboard.js":  clipboardModule,
         "runtime/audio.js":      audioModule,

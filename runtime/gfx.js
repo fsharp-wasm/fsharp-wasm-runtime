@@ -14,7 +14,8 @@
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
  * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
- * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
+ * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
+ * what it keeps (an autosave that waits for a quiet moment would lose the last one).
  */
 
 export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -215,6 +216,11 @@ export function mount(instance, canvasId) {
         const m = (e.shiftKey ? 1 : 0) | (e.ctrlKey || e.metaKey ? 2 : 0) | (e.altKey ? 4 : 0) | (space ? 8 : 0);
         if (m !== mods) { mods = m; ex.onModifiers(m); }
     };
+    // A module that keeps what a person made (`onLeave`) is told when the page is hidden or closed: the last moment that it can still write.
+    if (ex.onLeave) {
+        addEventListener("pagehide", () => ex.onLeave());
+        document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") ex.onLeave(); });
+    }
     canvas.addEventListener("blur", () => { space = false; ex.onBlur?.(); if (mods) { mods = 0; ex.onModifiers?.(0); } });
     // A middle button is a pan, and the browser's own scrolling by it, and its menu on the right button, stay out of an editor's way.
     canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && ex.onModifiers) e.preventDefault(); });
