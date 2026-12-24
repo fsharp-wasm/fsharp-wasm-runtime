@@ -49,7 +49,8 @@ check('one cache is left', (await page.evaluate(async () => (await caches.keys()
 
 const secret = 'Grüße: a note about a child, € and "quotes"';
 const result = await page.evaluate(async (secret) => {
-  const { open, seal, lock } = window.vault;
+  const { open, seal, unseal, lock } = window.vault;
+  const unsealing = (id, sealed) => new Promise((done) => unseal(id, sealed, (text) => done({ text }), (why) => done({ why })));
   const opened = (pass, sealed) => new Promise((done) => open(pass, sealed, (id, text) => done({ id, text }), (why) => done({ why })));
   const sealing = (id, text) => new Promise((done) => seal(id, text, (sealed) => done({ sealed }), (why) => done({ why })));
   const fresh = await opened('correct horse', '');
@@ -58,8 +59,11 @@ const result = await page.evaluate(async (secret) => {
   const again = await opened('correct horse', first.sealed);
   const wrong = await opened('battery staple', first.sealed);
   const garbage = await opened('correct horse', 'not sealed');
+  const own = await unsealing(fresh.id, second.sealed);
   lock(fresh.id);
-  return { fresh, first, second, again, wrong, garbage, locked: await sealing(fresh.id, secret) };
+  const other = await opened('correct horse', '');
+  const foreign = await unsealing(other.id, second.sealed);
+  return { fresh, first, second, again, wrong, garbage, locked: await sealing(fresh.id, secret), own, foreign };
 }, secret);
 check('a new vault is empty', result.fresh.text === '', JSON.stringify(result.fresh));
 check('a sealed text says nothing of its content', result.first.sealed.startsWith('v1.') && !result.first.sealed.includes('child'), result.first.sealed);
@@ -67,6 +71,8 @@ check('and differs each time', result.first.sealed !== result.second.sealed);
 check('the passphrase opens it', result.again.text === secret, JSON.stringify(result.again));
 check('another does not', /wrong passphrase/.test(result.wrong.why ?? ''), JSON.stringify(result.wrong));
 check('nor is any text a vault', /not a sealed text/.test(result.garbage.why ?? ''), JSON.stringify(result.garbage));
+check('the open key unseals a further text of the vault', result.own.text === result.again.text, JSON.stringify(result.own));
+check('but not one of another vault', /another vault/.test(result.foreign.why ?? ''), JSON.stringify(result.foreign));
 check('a forgotten key seals nothing', /locked/.test(result.locked.why ?? ''), JSON.stringify(result.locked));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 

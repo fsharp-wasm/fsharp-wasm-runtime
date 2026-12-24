@@ -12,6 +12,9 @@ let private jsOpen (passphrase: string) (``sealed``: string) (opened: int -> str
 [<Import("seal", "runtime/vault.js")>]
 let private jsSeal (key: int) (text: string) (``sealed``: string -> unit) (failed: string -> unit) : unit = nativeOnly
 
+[<Import("unseal", "runtime/vault.js")>]
+let private jsUnseal (key: int) (``sealed``: string) (opened: string -> unit) (failed: string -> unit) : unit = nativeOnly
+
 [<Import("lock", "runtime/vault.js")>]
 let private jsLock (key: int) : unit = nativeOnly
 
@@ -24,6 +27,10 @@ let openWith (passphrase: string) (``sealed``: string) (opened: Key -> string ->
 /// The text sealed with the open key, to be stored; `failed` once the key was locked.
 let seal (Key id) (text: string) (``sealed``: string -> unit) (failed: string -> unit) : unit =
     jsSeal id text ``sealed`` failed
+
+/// A further text sealed with the open key (what another device sealed under the same passphrase and vault); without deriving the key again.
+let unseal (Key id) (``sealed``: string) (opened: string -> unit) (failed: string -> unit) : unit =
+    jsUnseal id ``sealed`` opened failed
 
 /// Forget the key.
 let lock (Key id) : unit = jsLock id

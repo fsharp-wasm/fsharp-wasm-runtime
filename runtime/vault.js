@@ -30,6 +30,14 @@ const reason = (error) =>
         : error?.name === "OperationError" ? "wrong passphrase, or the sealed text is damaged"
         : String(error?.message ?? error);
 
+const parts = (sealed) => {
+    const [version, salt, iv, cipher] = sealed.split(".");
+    if (version !== "v1" || !cipher) throw new Error("not a sealed text");
+    return { salt, iv, cipher };
+};
+const decrypt = async (key, { iv, cipher }) =>
+    new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(iv) }, key, decode(cipher)));
+
 /**
  * Open a sealed text; "" opens a new vault with an empty text.
  * @param {function} opened (key: int, text: string) => void
@@ -37,11 +45,10 @@ const reason = (error) =>
  */
 export const open = (passphrase, sealed, opened, failed) => {
     (async () => {
-        const [version, salt64, iv64, cipher64] = sealed === "" ? [] : sealed.split(".");
-        if (sealed !== "" && (version !== "v1" || !cipher64)) throw new Error("not a sealed text");
-        const salt = sealed === "" ? random(16) : decode(salt64);
+        const held = sealed === "" ? null : parts(sealed);
+        const salt = held ? decode(held.salt) : random(16);
         const key = await derive(passphrase, salt);
-        const text = sealed === "" ? "" : new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode(iv64) }, key, decode(cipher64)));
+        const text = held ? await decrypt(key, held) : "";
         keys.set(++last, { key, salt });
         return [last, text];
     })().then(([id, text]) => opened(id, text), (error) => failed(reason(error)));
@@ -56,6 +63,20 @@ export const seal = (id, text, sealed, failed) => {
         const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, held.key, utf8(text)));
         return ["v1", encode(held.salt), encode(iv), encode(cipher)].join(".");
     })().then(sealed, (error) => failed(reason(error)));
+};
+
+/**
+ * Open a further text of the open vault: sealed with its key, so no passphrase is derived again.
+ * @param {function} opened (text: string) => void
+ */
+export const unseal = (id, sealed, opened, failed) => {
+    (async () => {
+        const held = keys.get(id);
+        if (!held) throw new Error("the vault is locked");
+        const text = parts(sealed);
+        if (text.salt !== encode(held.salt)) throw new Error("sealed by another vault");
+        return decrypt(held.key, text);
+    })().then(opened, (error) => failed(reason(error)));
 };
 
 export const lock = (id) => { keys.delete(id); };
