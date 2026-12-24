@@ -51,6 +51,7 @@ const heard = await page.evaluate(async () => {
     release({ key: 'c', ctrlKey: true });
     press({ key: 'A', ctrlKey: true, shiftKey: true });                         // Ctrl+Shift+A
     press({ key: '+', metaKey: true }); press({ key: '-', ctrlKey: true }); press({ key: '0', ctrlKey: true });
+    press({ key: 'Enter', ctrlKey: true }); press({ key: 'm', ctrlKey: true });
     press({ key: 'f', ctrlKey: true });                                         // Ctrl+F is the browser's: not a chord
     press({ key: 'c', ctrlKey: true, altKey: true });                           // Ctrl+Alt+C: not a chord
     press({ key: 'z', ctrlKey: true });                                         // Ctrl+Z stays Undo
@@ -108,7 +109,7 @@ check('Alt+F, Ctrl+C, Cmd+C and Ctrl+Alt+C (no AltGr) are the browser\'s: nothin
   !heard.withText.some((s) => /f$|c$|C$/.test(s)));
 check('without onText every key is a key, as before', same(heard.without, ['key0:H', 'key1:H', 'key0:.']), JSON.stringify(heard.without));
 check('an editor is told the modifier keys when they change, before the event that carries them, and gets its chords as chords (the others stay the browser\'s)',
-  same(heard.editor, ['mods:2', 'chord:Ctrl+C', 'mods:3', 'chord:Ctrl+Shift+A', 'mods:2', 'chord:Ctrl+Plus', 'chord:Ctrl+Minus', 'chord:Ctrl+0', 'mods:6', 'mods:2', 'key0:Undo',
+  same(heard.editor, ['mods:2', 'chord:Ctrl+C', 'mods:3', 'chord:Ctrl+Shift+A', 'mods:2', 'chord:Ctrl+Plus', 'chord:Ctrl+Minus', 'chord:Ctrl+0', 'chord:Ctrl+Enter', 'chord:Ctrl+M', 'mods:6', 'mods:2', 'key0:Undo',
                          'mods:8', 'key0: ', 'mods:0', 'key1: ', 'mods:1', 'pointer2', 'mods:2']), JSON.stringify(heard.editor));
 check('a module that answers onKey with a number takes the keys it says (1) and leaves the others (0) to the browser: Tab and Escape are not swallowed',
   taken.pickyLeft && taken.pickyLeftUp && !taken.pickyTab && !taken.pickyEscape, JSON.stringify(taken));
