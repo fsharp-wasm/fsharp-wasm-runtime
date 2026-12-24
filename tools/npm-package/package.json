@@ -17,6 +17,7 @@
     "./gpu": "./runtime/gpu.js",
     "./components": "./runtime/components.js",
     "./clipboard": "./runtime/clipboard.js",
+    "./channel": "./runtime/channel.js",
     "./audio": "./runtime/audio.js",
     "./files": "./runtime/files.js",
     "./cookies": "./runtime/cookies.js",

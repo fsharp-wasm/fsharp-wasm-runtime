@@ -29,9 +29,9 @@ check('an empty text is an empty file', c.name === 'empty.json' && c.text === ''
 // One listener for the whole run: Playwright intercepts the dialog only while somebody listens, and a listener added by each `waitForEvent` is switched on asynchronously, so a click right behind it can open the real dialog.
 let chooserWanted = () => {};
 page.on('filechooser', (c) => chooserWanted(c));
-const pick = async (accept, file) => {
+const pick = async (accept, file, how = 'pick') => {
   // the module is loaded before the click: the dialog must open in the click itself, while the page's transient activation is there, not after a load that the click started
-  await page.evaluate(async (a) => { const m = await import('/runtime/files.js'); window.__picked = []; document.addEventListener('click', () => m.pick(a, (name, text) => window.__picked.push({ name, text })), { once: true }); }, accept);
+  await page.evaluate(async ([a, h]) => { const m = await import('/runtime/files.js'); window.__picked = []; document.addEventListener('click', () => m[h](a, (name, text) => window.__picked.push({ name, text })), { once: true }); }, [accept, how]);
   const opened = new Promise((resolve) => { chooserWanted = resolve; });
   await page.mouse.click(5, 5);
   const chooser = await opened;
@@ -48,6 +48,10 @@ const e = await pick('', { name: 'empty.txt', mimeType: 'text/plain', buffer: Bu
 check('pick: an empty file is an empty text', e.picked.length === 1 && e.picked[0].text === '', JSON.stringify(e.picked));
 const f = await pick('', null);
 check('pick: a dialog that is left without a file calls nothing', f.picked.length === 0, JSON.stringify(f.picked));
+// every byte there is, over more than one of the pieces it is read in
+const all = Buffer.from(Array.from({ length: 70000 }, (_, i) => i % 256));
+const g = await pick('.docx', { name: 'a.docx', mimeType: 'application/octet-stream', buffer: all }, 'pickBytes');
+check('pickBytes: every byte comes back as the character of its code', g.picked.length === 1 && g.picked[0].text.length === all.length && [...g.picked[0].text].every((ch, i) => ch.charCodeAt(0) === all[i]), `${g.picked[0]?.text.length}`);
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();
