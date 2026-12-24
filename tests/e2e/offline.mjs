@@ -74,6 +74,26 @@ check('nor is any text a vault', /not a sealed text/.test(result.garbage.why ?? 
 check('the open key unseals a further text of the vault', result.own.text === result.again.text, JSON.stringify(result.own));
 check('but not one of another vault', /another vault/.test(result.foreign.why ?? ''), JSON.stringify(result.foreign));
 check('a forgotten key seals nothing', /locked/.test(result.locked.why ?? ''), JSON.stringify(result.locked));
+const shared = await page.evaluate(async (secret) => {
+  const { adopt, derive, random64, seal, unseal, lock } = window.vault;
+  const call = (f, ...args) => new Promise((done) => f(...args, (value) => done({ value }), (why) => done({ why })));
+  const key = random64(32);
+  const one = await call(adopt, key);
+  const two = await call(adopt, key);
+  const sealed = (await call(seal, one.value, secret)).value;
+  const read = await call(unseal, two.value, sealed);
+  const stranger = await call(unseal, (await call(adopt, random64(32))).value, sealed);
+  lock(one.value);
+  return { key, read, stranger, short: await call(adopt, random64(16)),
+    same: [(await call(derive, 'correct horse', 'school:ann')).value, (await call(derive, 'correct horse', 'school:ann')).value],
+    other: (await call(derive, 'correct horse', 'school:bob')).value };
+}, secret);
+check('a shared key is 256 bits', atob(shared.key).length === 32, shared.key);
+check('whoever has it reads what another sealed', shared.read.value === secret, JSON.stringify(shared.read));
+check('and nobody else', /wrong passphrase/.test(shared.stranger.why ?? ''), JSON.stringify(shared.stranger));
+check('fewer bits are no key', /not a key/.test(shared.short.why ?? ''), JSON.stringify(shared.short));
+check('a proof is the same for the same passphrase and salt', shared.same[0] === shared.same[1] && atob(shared.same[0]).length === 32, shared.same.join());
+check('and another for another salt', shared.other !== shared.same[0]);
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();

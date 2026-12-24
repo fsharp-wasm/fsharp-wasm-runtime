@@ -4,6 +4,10 @@
  * A sealed text is `v1.<salt>.<iv>.<cipher>` (base64): PBKDF2-SHA-256 with 600,000 rounds to an AES-256-GCM key, a new IV for every
  * sealing.  The key stays here, not extractable; a module holds only its number.  The API needs a secure context (https or localhost).
  *
+ * A key that several people use is not a passphrase but 256 random bits (`random`), adopted as it is (its sealed texts have no salt),
+ * and handed to each of them sealed under their own passphrase.  `derive` makes from a passphrase the proof a server can check without
+ * learning the passphrase or any key.
+ *
  * Callbacks run after the work, outside its failure path, so a fault of the program is not reported as one of the vault.
  */
 const ROUNDS = 600000;
@@ -19,11 +23,16 @@ const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const utf8 = (text) => new TextEncoder().encode(text);
 const random = (length) => crypto.getRandomValues(new Uint8Array(length));
 
-const derive = async (passphrase, salt) =>
-    crypto.subtle.deriveKey(
-        { name: "PBKDF2", hash: "SHA-256", salt, iterations: ROUNDS },
-        await crypto.subtle.importKey("raw", utf8(passphrase), "PBKDF2", false, ["deriveKey"]),
-        { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+const AES = { name: "AES-GCM", length: 256 };
+const USES = ["encrypt", "decrypt"];
+const stretching = (salt) => ({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ROUNDS });
+const material = (passphrase, use) => crypto.subtle.importKey("raw", utf8(passphrase), "PBKDF2", false, [use]);
+const keyOf = async (passphrase, salt) =>
+    crypto.subtle.deriveKey(stretching(salt), await material(passphrase, "deriveKey"), AES, false, USES);
+const hold = (key, salt) => {
+    keys.set(++last, { key, salt });
+    return last;
+};
 
 const reason = (error) =>
     !globalThis.crypto?.subtle ? "encryption needs https or localhost"
@@ -47,10 +56,9 @@ export const open = (passphrase, sealed, opened, failed) => {
     (async () => {
         const held = sealed === "" ? null : parts(sealed);
         const salt = held ? decode(held.salt) : random(16);
-        const key = await derive(passphrase, salt);
+        const key = await keyOf(passphrase, salt);
         const text = held ? await decrypt(key, held) : "";
-        keys.set(++last, { key, salt });
-        return [last, text];
+        return [hold(key, salt), text];
     })().then(([id, text]) => opened(id, text), (error) => failed(reason(error)));
 };
 
@@ -80,3 +88,27 @@ export const unseal = (id, sealed, opened, failed) => {
 };
 
 export const lock = (id) => { keys.delete(id); };
+
+/** @returns {string} `length` random bytes in base64 */
+export const random64 = (length) => encode(random(length));
+
+/**
+ * The key of 256 random bits given in base64 (`random64(32)`).
+ * @param {function} opened (key: int) => void
+ */
+export const adopt = (secret, opened, failed) => {
+    (async () => {
+        const bytes = decode(secret);
+        if (bytes.length !== 32) throw new Error("not a key");
+        return hold(await crypto.subtle.importKey("raw", bytes, AES, false, USES), new Uint8Array(0));
+    })().then(opened, (error) => failed(reason(error)));
+};
+
+/**
+ * 256 bits from a passphrase and a salt that names what they are for, in base64: the same for the same two, and no key of this vault.
+ * @param {function} derived (bits: string) => void
+ */
+export const derive = (passphrase, salt, derived, failed) => {
+    (async () => encode(new Uint8Array(await crypto.subtle.deriveBits(stretching(utf8(salt)), await material(passphrase, "deriveBits"), 256))))()
+        .then(derived, (error) => failed(reason(error)));
+};
