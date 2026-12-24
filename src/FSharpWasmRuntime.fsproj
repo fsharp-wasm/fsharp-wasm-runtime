@@ -47,6 +47,7 @@
     <Compile Include="Browser/Gpu.fs" />
     <Compile Include="Browser/Pointer.fs" />
     <Compile Include="Browser/Clipboard.fs" />
+    <Compile Include="Browser/Channel.fs" />
     <Compile Include="Browser/Audio.fs" />
     <Compile Include="Browser/Files.fs" />
     <Compile Include="Browser/Location.fs" />
