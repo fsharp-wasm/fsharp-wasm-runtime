@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The stores of a browser: localStorage, IndexedDB, and the HTTP call that the SurrealDB store of FSharp.Wasm.Store needs.  The same `Store` record as memory, the files of a desktop
+       (FSharp.Wasm.Store.Files) and SurrealDB, so an application is written against it once.  Needs a checkout of fsharp-wasm-core (FSHARP_WASM_CORE_DIR), as a program that uses
+       the store has one anyway. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>Browser</RootNamespace>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Stores.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FSharpWasmRuntime.fsproj" />
+    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Store/FSharp.Wasm.Store.fsproj" />
+  </ItemGroup>
+</Project>
