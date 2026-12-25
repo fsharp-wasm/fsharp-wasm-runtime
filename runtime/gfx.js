@@ -10,7 +10,7 @@
  * as text (the character, with the layout, Shift, Caps Lock, AltGr and accents applied; read it with `pendingKey`) and gets the other keys as keys.
  * A module that exports `onModifiers(mask)` is told which of Shift (1), Ctrl or Cmd (2), Alt (4) and the space bar (8) are held, whenever that changes and before the pointer,
  * wheel or key event that carries it: an editor needs it for Shift-click, Alt-drag and Ctrl-wheel, and a pointer event of the platform does not say it.  A module that exports
- * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, G, K, O, S, V, X, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
+ * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, E, G, K, M, O, S, V, X, Enter, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
  * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
@@ -43,7 +43,9 @@ let ratio = 1;
 const OFF = 20000;
 
 const css  = (r, g, b, a) => `rgba(${r},${g},${b},${a / 255})`;
-const font = (size, weight) => `${weight} ${size}px ${FONT}`;
+export const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+// `weight` carries the face beside the CSS weight, so that a face needs no import of its own: +1000 italic, +2000 monospace (`Face` of FSharp.Graphics)
+export const fontOf = (size, weight) => `${weight % 2000 >= 1000 ? "italic " : ""}${weight % 1000} ${size}px ${weight >= 2000 ? MONO : FONT}`;
 
 export const init = (id) => {
     cv = document.getElementById(id);
@@ -161,10 +163,10 @@ export const stroke = () => cx.stroke();
 
 /** One run of text with its baseline origin at (x, y). */
 export const text = (s, x, y, size, weight, r, g, b, a) => {
-    cx.font = font(size, weight); cx.fillStyle = css(r, g, b, a); cx.textBaseline = "alphabetic"; cx.fillText(s, x, y);
+    cx.font = fontOf(size, weight); cx.fillStyle = css(r, g, b, a); cx.textBaseline = "alphabetic"; cx.fillText(s, x, y);
 };
 /** Advance width of a string; the F# text engine builds layouts from the advance of each character. */
-export const measure = (s, size, weight) => { cx.font = font(size, weight); return cx.measureText(s).width; };
+export const measure = (s, size, weight) => { cx.font = fontOf(size, weight); return cx.measureText(s).width; };
 
 /** A clock with fractions of a millisecond (`performance.now()`): what a module needs to measure what a message or a build costs. */
 export const now = () => performance.now();
@@ -310,11 +312,11 @@ export function mount(instance, canvasId) {
     };
     // The chords of an editor, for a module that exports `onChord`: Ctrl or Cmd with a letter of the list, a digit of the zoom, plus or minus, and the keys that move a caret or take a word
     // away (Ctrl+Left, Ctrl+Backspace ...), under the toolkit's names for them.
-    const caretKeys = { arrowleft: "Left", arrowright: "Right", home: "Home", end: "End", backspace: "Backspace", delete: "Delete" };
+    const caretKeys = { enter: "Enter", arrowleft: "Left", arrowright: "Right", home: "Home", end: "End", backspace: "Backspace", delete: "Delete" };
     const chord = (e) => {
         if (!ex.onChord || !(e.ctrlKey || e.metaKey) || e.altKey) return null;
         const k = e.key.toLowerCase();
-        const name = k.length === 1 && "acdgkosvx".includes(k) ? k.toUpperCase() : "012".includes(k) && k.length === 1 ? k : k === "+" || k === "=" ? "Plus" : k === "-" ? "Minus" : (caretKeys[k] ?? null);
+        const name = k.length === 1 && "acdegkmosvx".includes(k) ? k.toUpperCase() : "012".includes(k) && k.length === 1 ? k : k === "+" || k === "=" ? "Plus" : k === "-" ? "Minus" : (caretKeys[k] ?? null);
         return name && `Ctrl+${e.shiftKey ? "Shift+" : ""}${name}`;
     };
     // Text is what a person typed, as the platform made it: the layout, Shift, Caps Lock, an accent or a dead key are applied in `e.key`, which is then one character ("H", "@", "ß", "é").
