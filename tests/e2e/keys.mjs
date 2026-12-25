@@ -99,7 +99,41 @@ const taken = await page.evaluate(async () => {
   return out;
 });
 
+// the on-screen keyboard: a finger that taps a field of a module that says so types into a field of the page; a mouse, a drag and a module without `keyboard` do not
+const soft = await page.evaluate(async () => {
+  const { mount, pendingKey } = await import('/runtime/gfx.js');
+  const noop = () => {};
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gfx-soft'; canvas.width = canvas.height = 100;
+  document.body.append(canvas);
+  const log = [];
+  let mode = 2;
+  canvas.setPointerCapture = noop;                                              // no real pointer is behind these events
+  const stop = mount({ exports: { onResize: noop, onPointer: noop, onWheel: noop, frame: noop, onBlur: () => log.push('blur'), keyboard: () => mode,
+                                  onText: () => log.push(`text:${pendingKey()}`), onKey: () => log.push(`key:${pendingKey()}`) } }, canvas.id);
+  const tap = (pointerType, dy = 0) => {
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType, clientX: 20, clientY: 20 }));
+    canvas.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType, clientX: 20, clientY: 20 + dy }));
+  };
+  const field = () => canvas.nextElementSibling;
+  const typed = (value) => { field().value = value; field().dispatchEvent(new Event('input')); };
+  const out = {};
+  tap('mouse'); out.mouse = document.activeElement === canvas;
+  tap('touch', 40); out.drag = document.activeElement === canvas;
+  tap('touch'); out.open = document.activeElement === field(); out.inputMode = field().inputMode;
+  typed(' Lu'); typed(' Lus'); typed(' Lux'); typed(' Lu'); typed(' '); typed('');     // composed, corrected, taken back, and once more than was typed here
+  field().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+  mode = 0; tap('touch'); out.closed = document.activeElement === canvas;
+  stop();
+  out.removed = canvas.nextElementSibling !== null && canvas.nextElementSibling.tagName === 'INPUT';
+  return { ...out, log };
+});
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+check('a mouse and a drag leave the focus on the canvas; a tap of a finger focuses the field, with the keyboard the module asked for; a tap elsewhere gives it back',
+  soft.mouse && soft.drag && soft.open && soft.inputMode === 'decimal' && soft.closed && !soft.removed, JSON.stringify(soft));
+check('what the keyboard types is told as text and Backspace: composed, corrected and taken back; Enter is a key; the canvas did not lose the focus to anyone else',
+  same(soft.log, ['text:Lu', 'text:s', 'key:Backspace', 'text:x', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Enter']), JSON.stringify(soft.log));
 check('with onText: the characters are text, a key up of them is not sent, the other keys are keys',
   same(heard.withText, ['text:H', 'text:.', 'text:?', 'text:"', 'text:ä', 'text:ß', 'text:é', 'text:€', 'text:@', 'text:{',
                         'key0: ', 'key0:Backspace', 'key0:ArrowLeft', 'key0:Enter', 'key0:Dead', 'key0:Undo']),
