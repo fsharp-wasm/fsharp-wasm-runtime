@@ -1,6 +1,6 @@
 // End-to-end: the Plot demo (fsharp-wasm-graphics, FSharp.Graphics.Plot on the data graph) in a real Chromium.
 //   E2E_ROOT=site node tests/e2e/plot.mjs       (or after `node build/build.js`: dist/)
-// What is judged: that every kind of chart draws, that the pointer lights the mark under it (a hover costs a frame, though nothing moves), that a click on the legend switches a series off and
+// What is judged: that every kind of chart and figure draws, that the pointer lights the mark under it (a hover costs a frame, though nothing moves), that a click on the legend switches a series off and
 // on again, that a variant is another chart of the same data, that new data makes the chart slide and that an undo brings back exactly the picture that was there (the data graph's inverse patch),
 // that a stream of samples keeps arriving as edits, and that a chart at rest draws nothing at all.  "The same picture" after a switch or an undo is judged with `drift`, not by a hash: see there.
 import { serve, launch, checker } from './lib.mjs';
@@ -65,8 +65,8 @@ const goTo = async (i, name) => {
 const text = (id) => page.textContent(`#${id}`);
 
 // ── the tabs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const names = ['Revenue', 'Visitors', 'Two axes', 'Campaigns', 'Channels', 'Radar', 'Utilisation', 'Cash flow', 'A stream'];
-check('the module announces nine charts', (await tabs.count()) === 9 && (await tabs.allTextContents()).join('|') === names.join('|'), (await tabs.allTextContents()).join('|'));
+const names = ['Revenue', 'Visitors', 'Two axes', 'Campaigns', 'Channels', 'Radar', 'Utilisation', 'Cash flow', 'A stream', 'Network', 'Linked', 'Flows', 'Hierarchy', 'Distribution'];
+check('the module announces the nine charts and the five figures', (await tabs.count()) === names.length && (await tabs.allTextContents()).join('|') === names.join('|'), (await tabs.allTextContents()).join('|'));
 check('the first is selected and says what it covers', (await tabs.first().getAttribute('aria-selected')) === 'true' && (await text('covers')).length > 40, await text('covers'));
 
 // ── the chart fits the canvas on load, and follows it when the window changes ───────────────────────────────────────────────────────────────────────────────────────
