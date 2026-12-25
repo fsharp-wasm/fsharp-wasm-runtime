@@ -15,6 +15,8 @@
  * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
  * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
+ * A module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it: where a mouse selects by
+ * dragging, a finger moves what it drags.
  * A canvas opens no on-screen keyboard.  A module that exports `keyboard` (with `onText`) is asked after a tap of a finger or a pen whether what now has the focus is typed into
  * (0 no, 1 text, 2 a number): then a field that the page does not show takes the focus, and what is typed there comes as `onText` and `onKey`; the canvas is moved up when the
  * keyboard would cover what was tapped.  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
@@ -256,6 +258,12 @@ export function mount(instance, canvasId) {
         ? softKeyboard(canvas, (t) => { key = t; ex.onText(); }, (k) => { key = k; ex.onKey(0); })
         : null;
     let down = [0, 0];
+    let finger;
+    const pointing = (e) => {
+        if (!ex.onFinger) return;
+        const f = e.pointerType === "touch" ? 1 : 0;
+        if (f !== finger) { finger = f; ex.onFinger(f); }
+    };
 
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
@@ -263,7 +271,7 @@ export function mount(instance, canvasId) {
         if (typing?.active()) e.preventDefault(); else canvas.focus();
         canvas.setPointerCapture(e.pointerId);
         down = [e.clientX, e.clientY];
-        sync(e); const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
+        pointing(e); sync(e); const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
     });
     canvas.addEventListener("pointerup", (e) => {
         sync(e); const [x, y] = pos(e); ex.onPointer(1, x, y, e.button);
@@ -272,7 +280,7 @@ export function mount(instance, canvasId) {
         const mode = ex.keyboard();
         if (mode) typing.open(mode, e.clientX, e.clientY); else typing.close();
     });
-    canvas.addEventListener("pointermove", (e) => { sync(e); const [x, y] = pos(e); ex.onPointer(2, x, y, e.button); });
+    canvas.addEventListener("pointermove", (e) => { pointing(e); sync(e); const [x, y] = pos(e); ex.onPointer(2, x, y, e.button); });
     canvas.addEventListener("pointerleave", (e) => { const [x, y] = pos(e); ex.onPointer(3, x, y, e.button); });
     // The module is told the wheel in notches, as the desktop hosts tell it (positive Y is up, positive X is right): a browser says pixels (about 100 to a notch), or lines (3 to
     // a notch), or pages, and its positive Y is down.  Raw pixels made a widget scroll by thousands of pixels a notch, and the wrong way.
