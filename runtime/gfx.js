@@ -14,7 +14,10 @@
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
  * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
- * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
+ * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
+ * A canvas opens no on-screen keyboard.  A module that exports `keyboard` (with `onText`) is asked after a tap of a finger or a pen whether what now has the focus is typed into
+ * (0 no, 1 text, 2 a number): then a field that the page does not show takes the focus, and what is typed there comes as `onText` and `onKey`; the canvas is moved up when the
+ * keyboard would cover what was tapped.  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
  * what it keeps (an autosave that waits for a quiet moment would lose the last one).
  */
 
@@ -179,6 +182,62 @@ export const announce = (kind, a, b) => cv.dispatchEvent(new CustomEvent("gfx", 
 export const pendingKey = () => key;
 
 /** Wire a canvas to the exports of a graphics module and start the frame loop. Returns a function that stops it. */
+/** How far a finger may move and still have tapped. */
+const TAP = 10;
+
+/** The field that the on-screen keyboard types into, for a canvas.  `text` and `press` are told what was typed and which keys. */
+function softKeyboard(canvas, text, press) {
+    const field = document.createElement("input");
+    field.setAttribute("aria-hidden", "true");
+    Object.assign(field, { autocomplete: "off", spellcheck: false, tabIndex: -1 });
+    // 16px: a smaller field makes a phone zoom into it
+    field.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;pointer-events:none";
+    canvas.after(field);
+
+    // The field holds one space, so that there is something to take back: a phone says nothing about Backspace in an empty field.  What changed is what is told, so that
+    // a word that is still being composed, and one that the keyboard corrects, arrive as they stand.
+    let shown = [" "];
+    const rest = () => { field.value = " "; shown = [" "]; };
+    field.addEventListener("input", () => {
+        const now = [...field.value];
+        let same = 0;
+        while (same < shown.length && same < now.length && now[same] === shown[same]) same++;
+        for (let i = same; i < shown.length; i++) press("Backspace");
+        if (now.length > same) text(now.slice(same).join(""));
+        shown = now;
+        if (!now.length) rest();
+    });
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { press("Enter"); rest(); e.preventDefault(); } });
+
+    // keep what was tapped above the keyboard, which covers the page and does not resize it
+    let tapped = 0;
+    let lifted = 0;
+    const lift = () => {
+        const view = window.visualViewport;
+        const over = view && document.activeElement === field ? Math.max(0, tapped + 96 - (view.offsetTop + view.height)) : 0;
+        if (over !== lifted) { lifted = over; canvas.style.transform = over ? `translateY(${-over}px)` : ""; }
+    };
+    window.visualViewport?.addEventListener("resize", lift);
+    field.addEventListener("blur", () => { tapped = 0; lift(); });
+
+    return {
+        field,
+        active: () => document.activeElement === field,
+        open(mode, x, y) {
+            field.inputMode = mode === 2 ? "decimal" : "text";
+            // where the tap was, before the canvas was moved
+            tapped = y + lifted;
+            field.style.left = `${x}px`;
+            field.style.top = `${y}px`;
+            rest();
+            field.focus({ preventScroll: true });
+            lift();
+        },
+        close() { if (document.activeElement === field) canvas.focus({ preventScroll: true }); },
+        remove() { window.visualViewport?.removeEventListener("resize", lift); field.remove(); },
+    };
+}
+
 export function mount(instance, canvasId) {
     const ex = instance.exports;
     const canvas = document.getElementById(canvasId);
@@ -193,12 +252,26 @@ export function mount(instance, canvasId) {
     ro.observe(canvas);
     resize();
 
+    const typing = ex.keyboard && ex.onText
+        ? softKeyboard(canvas, (t) => { key = t; ex.onText(); }, (k) => { key = k; ex.onKey(0); })
+        : null;
+    let down = [0, 0];
+
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
-        canvas.focus(); canvas.setPointerCapture(e.pointerId);
+        // while the on-screen keyboard is open the focus stays where it types, or it would close and open with every tap
+        if (typing?.active()) e.preventDefault(); else canvas.focus();
+        canvas.setPointerCapture(e.pointerId);
+        down = [e.clientX, e.clientY];
         sync(e); const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
     });
-    canvas.addEventListener("pointerup", (e) => { sync(e); const [x, y] = pos(e); ex.onPointer(1, x, y, e.button); });
+    canvas.addEventListener("pointerup", (e) => {
+        sync(e); const [x, y] = pos(e); ex.onPointer(1, x, y, e.button);
+        // here, inside the gesture: a browser opens the keyboard for nothing later
+        if (!typing || e.pointerType === "mouse" || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > TAP) return;
+        const mode = ex.keyboard();
+        if (mode) typing.open(mode, e.clientX, e.clientY); else typing.close();
+    });
     canvas.addEventListener("pointermove", (e) => { sync(e); const [x, y] = pos(e); ex.onPointer(2, x, y, e.button); });
     canvas.addEventListener("pointerleave", (e) => { const [x, y] = pos(e); ex.onPointer(3, x, y, e.button); });
     // The module is told the wheel in notches, as the desktop hosts tell it (positive Y is up, positive X is right): a browser says pixels (about 100 to a notch), or lines (3 to
@@ -223,7 +296,7 @@ export function mount(instance, canvasId) {
         addEventListener("pagehide", () => ex.onLeave());
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") ex.onLeave(); });
     }
-    canvas.addEventListener("blur", () => { space = false; ex.onBlur?.(); if (mods) { mods = 0; ex.onModifiers?.(0); } });
+    canvas.addEventListener("blur", (e) => { if (typing && e.relatedTarget === typing.field) return; space = false; ex.onBlur?.(); if (mods) { mods = 0; ex.onModifiers?.(0); } });
     // A middle button is a pan, and the browser's own scrolling by it, and its menu on the right button, stay out of an editor's way.
     canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && ex.onModifiers) e.preventDefault(); });
     canvas.addEventListener("contextmenu", (e) => { if (ex.onChord) e.preventDefault(); });
@@ -280,5 +353,5 @@ export function mount(instance, canvasId) {
         else if (!e.isIntersecting) { cancelAnimationFrame(raf); raf = 0; }
     });
     io.observe(canvas);
-    return () => { cancelAnimationFrame(raf); raf = 0; io.disconnect(); ro.disconnect(); };
+    return () => { cancelAnimationFrame(raf); raf = 0; io.disconnect(); ro.disconnect(); typing?.remove(); };
 }
