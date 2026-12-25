@@ -7,16 +7,20 @@
 # fsharp-wasm-core) they are built from it and packed with the right version; a version that is not released yet is restored from a pack of that checkout in a feed of its own
 # (the same as the graphics repository does).  Nothing is published; a release uploads what this makes.
 set -euo pipefail
+# The libraries ask for the lowest FSharp.Core they work with (10.0.100), not the one of the SDK that packs them: the release of 0.2.0-preview was packed on a runner with SDK 11 and asked its
+# consumers for FSharp.Core 11.0.102, which an application on SDK 10 does not have (a FileNotFoundException at run time, found 2026-12-25).  A property given on the command line reaches every
+# project of the pack, the layers below included; it is not in Directory.Build.props because a build there would then mix projects of two FSharp.Core versions (the submodules' own).
+FSCORE=(-p:FSharpCoreImplicitPackageVersion=10.0.100)
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist/nupkg"
 VERSION="${1:-0.1.0-preview}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 if [[ -n "${FSHARP_WASM_CORE_DIR:-}" ]]; then
   FEED="$ROOT/dist/core-feed"; rm -rf "$FEED"
-  for p in Interop Data Store Accounts; do dotnet pack "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.$p/FSharp.Wasm.$p.fsproj" -c Release -p:Version="$VERSION" -o "$FEED" --nologo -v q; done
+  for p in Interop Data Store Accounts; do dotnet pack "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.$p/FSharp.Wasm.$p.fsproj" -c Release -p:Version="$VERSION" "${FSCORE[@]}" -o "$FEED" --nologo -v q; done
   export RestoreAdditionalProjectSources="$FEED"
 fi
 for proj in $(grep -l '<IsPackable>true' "$ROOT"/src/*.fsproj "$ROOT"/src/*/*.fsproj | sort); do
-  dotnet pack "$proj" -c Release -p:Version="$VERSION" -o "$OUT" --nologo -v q
+  dotnet pack "$proj" -c Release -p:Version="$VERSION" "${FSCORE[@]}" -o "$OUT" --nologo -v q
 done
 ls -1 "$OUT"
