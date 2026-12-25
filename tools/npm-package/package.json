@@ -30,11 +30,13 @@
     "./actors": "./runtime/actors.js",
     "./theme.css": "./runtime/theme.css",
     "./tokens.css": "./runtime/tokens.css",
-    "./ui.css": "./runtime/ui.css"
+    "./ui.css": "./runtime/ui.css",
+    "./testing": "./testing/lib.mjs"
   },
   "files": [
     "index.js",
-    "runtime/"
+    "runtime/",
+    "testing/"
   ],
   "keywords": [
     "fsharp",

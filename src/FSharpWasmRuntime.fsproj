@@ -6,30 +6,18 @@
     <LangVersion>preview</LangVersion>
     <RootNamespace>Browser</RootNamespace>
 
-    <!-- NuGet package metadata -->
     <PackageId>FSharpWasmRuntime</PackageId>
-    <Version>0.1.0-experimental</Version>
-    <Authors>FSharpWasmRuntime contributors</Authors>
-    <Description>F# browser runtime for WebAssembly GC — typed DOM, Canvas, Fetch, Elmish MVU, HTML DSL and more. Requires the fsharp-wasm (WasmGC) compiler.</Description>
-    <PackageTags>fsharp;wasm;wasmgc;browser;elmish;dom</PackageTags>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryType>git</RepositoryType>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    
+    <IsPackable>true</IsPackable>
+    <Description>F# browser runtime for WebAssembly GC: typed DOM, Canvas, Fetch, storage, the Elmish loop and the Browser.Html DSL. Needs the fsharp-wasm compiler.</Description>
+    <PackageTags>browser;elmish;dom;html</PackageTags>
     <NoWarn>$(NoWarn);NU1900</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <None Include="../README.md" Pack="true" PackagePath="/" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- Fable.Core stubs (Import attribute, nativeOnly) — no NuGet needed.  A program that also uses another library of the platform must have one set of them (two modules
-         named Fable.Core in one program do not compile), so with a checkout of fsharp-wasm-core (FSHARP_WASM_CORE_DIR) these are the stubs of FSharp.Wasm.Core, which has
-         everything of the copy beside this file and the Export attribute; without one, the copy keeps this project buildable on its own. -->
-    <Compile Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Core/Interop.fs" Condition="'$(FSHARP_WASM_CORE_DIR)' != ''" />
-    <Compile Include="Interop.fs" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
+    <!-- The host-interop attributes ([<Import>], nativeOnly, [<Export>]) are the compiled library FSharp.Wasm.Interop, as for every library of the platform: the project of a checkout
+         of fsharp-wasm-core when FSHARP_WASM_CORE_DIR names one (a change of both in one go), its package otherwise.  A program has one set of them: two modules named Fable.Core do not compile. -->
+    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Interop/FSharp.Wasm.Interop.fsproj" Condition="'$(FSHARP_WASM_CORE_DIR)' != ''" />
+    <PackageReference Include="FSharp.Wasm.Interop" Version="$(FSharpWasmCoreVersion)" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
 
     <!-- Browser core modules -->
     <Compile Include="Browser/Dom.fs" />

@@ -1,7 +1,9 @@
 name: Release
 
 # Tagging vX.Y.Z[-suffix] (on main) runs the end-to-end tests against the site, publishes the npm package @fsharp-wasm/runtime (the secret NPM_TOKEN; a tag run without it
-# fails) and a GitHub release with the showcase site as a zip (landing page + prebuilt demos).  No compiler is needed: site/ holds the prebuilt demos.
+# fails), the NuGet packages FSharpWasmRuntime and FSharpWasmRuntime.Store (the secret NUGET_API_KEY), and a GitHub release with the showcase site as a zip (landing page + prebuilt
+# demos).  No compiler is needed: site/ holds the prebuilt demos.  The NuGet packages depend on FSharp.Wasm.Interop and FSharp.Wasm.Store of fsharp-wasm-core at the same version: that
+# release comes first, and a push waits until nuget.org has them; the pack of a dry run takes them from a checkout of fsharp-wasm-core.
 # A release is made by "Run workflow" on main with the input `version` (X.Y.Z or X.Y.Z-suffix): the run does everything below and makes the tag v<version> itself, with the GitHub
 # release, once the packages are pushed (a run that fails before that leaves no tag, and can be run again).  Pushing a tag v<version> on main by hand does the same.
 # Run without a version it is a dry run: everything but the push, the release and the tag, and the files uploaded as an artifact.
@@ -25,6 +27,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}   # job level, so `if: env.NODE_AUTH_TOKEN` below can see it
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -83,15 +86,31 @@ jobs:
       - name: Pack the npm package
         run: |
           cp -r runtime tools/npm-package/runtime
+          mkdir tools/npm-package/testing && cp tests/e2e/lib.mjs tools/npm-package/testing/lib.mjs   # the server and the browser of the end-to-end tests: an application's tests use them
           cp LICENSE NOTICE tools/npm-package/
           cd tools/npm-package
           npm version --no-git-tag-version --allow-same-version "${{ steps.version.outputs.version }}"
           npm pack --pack-destination ../..
 
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      # the base library as a checkout, for the pack of a version that nuget.org does not have yet (a dry run, CI)
+      - uses: actions/checkout@v6
+        with:
+          repository: fsharp-wasm/fsharp-wasm-core
+          ref: main
+          path: core
+
+      - name: Pack the NuGet packages
+        run: FSHARP_WASM_CORE_DIR="$PWD/core" bash build/pack.sh "${{ steps.version.outputs.version }}"
+
       - uses: actions/upload-artifact@v7
         with:
           name: release-files
           path: |
+            dist/nupkg/*.nupkg
             fsharp-wasm-runtime-*.tgz
             fsharp-wasm-runtime-site-*.zip
             fsharp-wasm-runtime-site-*.zip.sha256
@@ -114,6 +133,30 @@ jobs:
             npm dist-tag add "@fsharp-wasm/runtime@$v" latest
           fi
 
+      # nuget.org lists a package some minutes after the push; the repositories are released one after the other, so wait for the ones this depends on.
+      - name: What the NuGet packages depend on is on nuget.org at this version
+        if: steps.version.outputs.release == 'true'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          for id in fsharp.wasm.interop fsharp.wasm.store; do
+            for attempt in $(seq 1 45); do
+              curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null | jq -e --arg v "${v,,}" '.versions | index($v)' > /dev/null && continue 2
+              echo "$id $v is not on nuget.org yet (try $attempt of 45)"; sleep 20
+            done
+            echo "::error::$id $v is not on nuget.org: release fsharp-wasm-core with the same version first"; exit 1
+          done
+
+      - name: The key for nuget.org is there
+        if: steps.version.outputs.release == 'true' && env.NUGET_API_KEY == ''
+        run: |
+          echo "::error::the secret NUGET_API_KEY is not visible to this repository: an organisation secret has to be given access to fsharp-wasm-runtime"
+          exit 1
+
+      # --skip-duplicate: a run that is repeated after a half-way failure pushes only what is missing.
+      - name: Push the NuGet packages
+        if: steps.version.outputs.release == 'true'
+        run: dotnet nuget push "dist/nupkg/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
       - name: GitHub release (and its tag, when it is not there yet)
         if: steps.version.outputs.release == 'true'
         uses: softprops/action-gh-release@v3
@@ -123,6 +166,7 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ contains(steps.version.outputs.version, '-') }}   # v0.2.0-experimental, v1.0.0-rc.1 …
           files: |
+            dist/nupkg/*.nupkg
             fsharp-wasm-runtime-*.tgz
             fsharp-wasm-runtime-site-*.zip
             fsharp-wasm-runtime-site-*.zip.sha256
