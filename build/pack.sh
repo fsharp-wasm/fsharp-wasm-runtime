@@ -3,7 +3,7 @@
 #
 #   bash build/pack.sh [version]        # default: 0.1.0-preview (Directory.Build.props)
 #
-# Every project that says IsPackable is packed.  FSharp.Wasm.Interop and FSharp.Wasm.Store are dependencies at the same version: with FSHARP_WASM_CORE_DIR (a checkout of
+# Every project that says IsPackable is packed.  FSharp.Wasm.Interop, FSharp.Wasm.Store and FSharp.Wasm.Accounts are dependencies at the same version: with FSHARP_WASM_CORE_DIR (a checkout of
 # fsharp-wasm-core) they are built from it and packed with the right version; a version that is not released yet is restored from a pack of that checkout in a feed of its own
 # (the same as the graphics repository does).  Nothing is published; a release uploads what this makes.
 set -euo pipefail
@@ -13,7 +13,7 @@ VERSION="${1:-0.1.0-preview}"
 rm -rf "$OUT"; mkdir -p "$OUT"
 if [[ -n "${FSHARP_WASM_CORE_DIR:-}" ]]; then
   FEED="$ROOT/dist/core-feed"; rm -rf "$FEED"
-  for p in Interop Store; do dotnet pack "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.$p/FSharp.Wasm.$p.fsproj" -c Release -p:Version="$VERSION" -o "$FEED" --nologo -v q; done
+  for p in Interop Data Store Accounts; do dotnet pack "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.$p/FSharp.Wasm.$p.fsproj" -c Release -p:Version="$VERSION" -o "$FEED" --nologo -v q; done
   export RestoreAdditionalProjectSources="$FEED"
 fi
 for proj in $(grep -l '<IsPackable>true' "$ROOT"/src/*.fsproj "$ROOT"/src/*/*.fsproj | sort); do

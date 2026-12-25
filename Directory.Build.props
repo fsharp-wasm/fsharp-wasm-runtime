@@ -1,5 +1,5 @@
 <Project>
-  <!-- Packages: the two library projects of src/ (FSharpWasmRuntime, FSharpWasmRuntime.Store) opt in with <IsPackable>true</IsPackable>; demos and tests do not.
+  <!-- Packages: the two library projects of src/ (FSharpWasmRuntime, FSharpWasmRuntime.Store, FSharpWasmRuntime.Accounts) opt in with <IsPackable>true</IsPackable>; demos and tests do not.
        `bash build/pack.sh [version]` packs them; nothing is published by it. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
