@@ -121,6 +121,7 @@ const soft = await page.evaluate(async () => {
   tap('mouse'); out.mouse = document.activeElement === canvas;
   tap('touch', 40); out.drag = document.activeElement === canvas;
   tap('touch'); out.open = document.activeElement === field(); out.inputMode = field().inputMode;
+  out.kept = !canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));   // the press a browser makes up after a finger
   typed(' Lu'); typed(' Lus'); typed(' Lux'); typed(' Lu'); typed(' '); typed('');     // composed, corrected, taken back, and once more than was typed here
   field().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
   mode = 0; tap('touch'); out.closed = document.activeElement === canvas;
@@ -131,7 +132,7 @@ const soft = await page.evaluate(async () => {
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 check('a mouse and a drag leave the focus on the canvas; a tap of a finger focuses the field, with the keyboard the module asked for; a tap elsewhere gives it back',
-  soft.mouse && soft.drag && soft.open && soft.inputMode === 'decimal' && soft.closed && !soft.removed, JSON.stringify(soft));
+  soft.mouse && soft.drag && soft.open && soft.kept && soft.inputMode === 'decimal' && soft.closed && !soft.removed, JSON.stringify(soft));
 check('what the keyboard types is told as text and Backspace: composed, corrected and taken back; Enter is a key; the canvas did not lose the focus to anyone else',
   same(soft.log, ['text:Lu', 'text:s', 'key:Backspace', 'text:x', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Enter']), JSON.stringify(soft.log));
 check('with onText: the characters are text, a key up of them is not sent, the other keys are keys',

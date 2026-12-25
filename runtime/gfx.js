@@ -295,6 +295,8 @@ export function mount(instance, canvasId) {
         document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") ex.onLeave(); });
     }
     canvas.addEventListener("blur", (e) => { if (typing && e.relatedTarget === typing.field) return; space = false; ex.onBlur?.(); if (mods) { mods = 0; ex.onModifiers?.(0); } });
+    // after a finger a browser makes up a mouse press, which would take the focus back from where the keyboard types
+    if (typing) canvas.addEventListener("mousedown", (e) => { if (typing.active()) e.preventDefault(); });
     // A middle button is a pan, and the browser's own scrolling by it, and its menu on the right button, stay out of an editor's way.
     canvas.addEventListener("mousedown", (e) => { if (e.button === 1 && ex.onModifiers) e.preventDefault(); });
     canvas.addEventListener("contextmenu", (e) => { if (ex.onChord) e.preventDefault(); });
