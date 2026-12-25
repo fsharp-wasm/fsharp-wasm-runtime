@@ -17,7 +17,7 @@
  * What it cannot do is counted, not skipped silently: a polygon stroke, a clip that is not a rectangle (or that a rotation has turned), an even-odd fill, a layer with a blend
  * mode, a blur or a colour matrix, a compound path.  `gpuStats()` has the counts by reason; a page that must be exact (a test) asserts that they are zero.
  */
-import { attach, FONT, mount as mountCanvas } from "./gfx.js";
+import { attach, fontOf, mount as mountCanvas } from "./gfx.js";
 export { cursor, announce, pendingKey, now, measure } from "./gfx.js";
 
 const F = 40;                                   // floats per instance (see the shader)
@@ -429,7 +429,7 @@ function glyphRun(s, size, weight, fx) {
     if (e !== undefined) return e;
     scratch ??= new OffscreenCanvas(256, 64);
     scratchCtx ??= scratch.getContext("2d", { willReadFrequently: false });
-    const font = `${weight} ${size * ratio}px ${FONT}`;
+    const font = fontOf(size * ratio, weight);
     scratchCtx.font = font;
     const m = scratchCtx.measureText(s);
     const padL = Math.max(0, Math.ceil(m.actualBoundingBoxLeft)) + 1;

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The browser's ports of FSharp.Wasm.Accounts: Web Crypto (`Browser.Vault`) for keys and passwords, `fetch` for the exchange. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <RootNamespace>Browser</RootNamespace>
+    <PackageId>FSharpWasmRuntime.Accounts</PackageId>
+    <IsPackable>true</IsPackable>
+    <Description>The browser ports of FSharp.Wasm.Accounts: Web Crypto and fetch. Needs the fsharp-wasm compiler.</Description>
+    <PackageTags>accounts;webcrypto;offline;sync</PackageTags>
+    <NuGetAudit>false</NuGetAudit>
+    <NoWarn>$(NoWarn);NU1900</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Ports.fs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../FSharpWasmRuntime.fsproj" />
+    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Accounts/FSharp.Wasm.Accounts.fsproj" Condition="'$(FSHARP_WASM_CORE_DIR)' != ''" />
+    <PackageReference Include="FSharp.Wasm.Accounts" Version="$(FSharpWasmCoreVersion)" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
+  </ItemGroup>
+</Project>
