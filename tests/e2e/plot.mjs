@@ -65,8 +65,8 @@ const goTo = async (i, name) => {
 const text = (id) => page.textContent(`#${id}`);
 
 // ── the tabs ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-const names = ['Revenue', 'Visitors', 'Two axes', 'Campaigns', 'Channels', 'Radar', 'Utilisation', 'Cash flow', 'A stream', 'Network', 'Linked', 'Flows', 'Hierarchy', 'Distribution'];
-check('the module announces the nine charts and the five figures', (await tabs.count()) === names.length && (await tabs.allTextContents()).join('|') === names.join('|'), (await tabs.allTextContents()).join('|'));
+const names = ['Revenue', 'Visitors', 'Two axes', 'Campaigns', 'Channels', 'Radar', 'Utilisation', 'Cash flow', 'A stream', 'Network', 'Linked', 'Flows', 'Hierarchy', 'Distribution', 'Map'];
+check('the module announces the nine charts and the six figures', (await tabs.count()) === names.length && (await tabs.allTextContents()).join('|') === names.join('|'), (await tabs.allTextContents()).join('|'));
 check('the first is selected and says what it covers', (await tabs.first().getAttribute('aria-selected')) === 'true' && (await text('covers')).length > 40, await text('covers'));
 
 // ── the chart fits the canvas on load, and follows it when the window changes ───────────────────────────────────────────────────────────────────────────────────────
