@@ -15,7 +15,7 @@
  * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
  * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
- * A module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it: where a mouse selects by
+ * A module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it (and at once, where the screen's own pointer is a finger): where a mouse selects by
  * dragging, a finger moves what it drags.
  * A canvas opens no on-screen keyboard.  A module that exports `keyboard` (with `onText`) is asked after a tap of a finger or a pen whether what now has the focus is typed into
  * (0 no, 1 text, 2 a number): then a field that the page does not show takes the focus, and what is typed there comes as `onText` and `onKey`; the canvas is moved up when the
@@ -264,6 +264,8 @@ export function mount(instance, canvasId) {
         const f = e.pointerType === "touch" ? 1 : 0;
         if (f !== finger) { finger = f; ex.onFinger(f); }
     };
+    // a phone or a tablet is said so before anything is drawn for it, so that what is shown does not change under the first touch
+    if (matchMedia("(pointer: coarse)").matches) pointing({ pointerType: "touch" });
 
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
