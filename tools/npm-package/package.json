@@ -24,6 +24,7 @@
     "./location": "./runtime/location.js",
     "./vault": "./runtime/vault.js",
     "./offline": "./runtime/offline.js",
+    "./locks": "./runtime/locks.js",
     "./pointer": "./runtime/pointer.js",
     "./events": "./runtime/events.js",
     "./gfx": "./runtime/gfx.js",

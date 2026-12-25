@@ -19,6 +19,7 @@ export * as audio      from "./runtime/audio.js";
 export * as files      from "./runtime/files.js";
 export * as cookies    from "./runtime/cookies.js";
 export * as location_  from "./runtime/location.js";
+export * as locks      from "./runtime/locks.js";
 export * as pointer    from "./runtime/pointer.js";
 export * as vault      from "./runtime/vault.js";
 export * as offline    from "./runtime/offline.js";

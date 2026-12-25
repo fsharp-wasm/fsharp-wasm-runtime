@@ -33,6 +33,7 @@ import * as locationModule  from "./location.js";
 import * as vaultModule     from "./vault.js";
 import * as offlineModule   from "./offline.js";
 import * as pointerModule   from "./pointer.js";
+import * as locksModule     from "./locks.js";
 import * as componentsModule from "./components.js";
 import * as gfxModule      from "./gfx.js";
 import { globalImports }   from "./global.js";
@@ -106,6 +107,7 @@ function imports() {
         "runtime/vault.js":      vaultModule,
         "runtime/offline.js":    offlineModule,
         "runtime/pointer.js":    pointerModule,
+        "runtime/locks.js":      locksModule,
         "runtime/components.js": componentsModule,
         "runtime/gfx.js":       gfxModule,
     };
