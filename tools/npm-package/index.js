@@ -22,5 +22,6 @@ export * as location_  from "./runtime/location.js";
 export * as locks      from "./runtime/locks.js";
 export * as pointer    from "./runtime/pointer.js";
 export * as vault      from "./runtime/vault.js";
+export * as lock       from "./runtime/lock.js";
 export * as offline    from "./runtime/offline.js";
 export * as events     from "./runtime/events.js";

@@ -174,6 +174,17 @@ fsharp-wasm-runtime/
 | `Browser.Css` | CSS DSL with active patterns |
 | `Browser.Quotations` | Meta-programming with quotations |
 
+## A site behind a login
+
+On a host that only serves files (GitHub Pages, a bucket), `tools/lock.mjs` encrypts the built module; `boot` asks for name and password and decrypts it.  Without a login the
+host gives out ciphertext only.
+
+```bash
+SITE_LOGINS=$'mutinta:a long passphrase\nbursar:another long one' node tools/lock.mjs dist/site App.wasm   # before pwa.mjs
+```
+
+Passwords can be tried offline against the file (PBKDF2, 600,000 rounds): use long ones.  A login is taken away by building again; who has opened the module keeps it.
+
 ## Demos
 
 | Demo | Description |

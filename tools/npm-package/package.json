@@ -23,6 +23,7 @@
     "./cookies": "./runtime/cookies.js",
     "./location": "./runtime/location.js",
     "./vault": "./runtime/vault.js",
+    "./lock": "./runtime/lock.js",
     "./offline": "./runtime/offline.js",
     "./locks": "./runtime/locks.js",
     "./pointer": "./runtime/pointer.js",

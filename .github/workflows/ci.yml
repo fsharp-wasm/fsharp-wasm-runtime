@@ -34,6 +34,8 @@ jobs:
         run: node tests/e2e/files.mjs
       - name: Offline (the service worker of a build, an update of it, and the vault)
         run: node tests/e2e/offline.mjs
+      - name: A locked build (nothing but ciphertext without a login)
+        run: node tests/e2e/lock.mjs
 
       - name: The DOM reconciler with SVG (the namespace, a kept element, the class)
         run: node tests/e2e/dom.mjs

@@ -21,13 +21,15 @@ const encode = (bytes) => {
 };
 const decode = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const utf8 = (text) => new TextEncoder().encode(text);
-const random = (length) => crypto.getRandomValues(new Uint8Array(length));
+/** `length` random bytes. */
+export const random = (length) => crypto.getRandomValues(new Uint8Array(length));
 
 const AES = { name: "AES-GCM", length: 256 };
 const USES = ["encrypt", "decrypt"];
 const stretching = (salt) => ({ name: "PBKDF2", hash: "SHA-256", salt, iterations: ROUNDS });
 const material = (passphrase, use) => crypto.subtle.importKey("raw", utf8(passphrase), "PBKDF2", false, [use]);
-const keyOf = async (passphrase, salt) =>
+/** The AES-256-GCM key of a passphrase and a salt, not extractable. */
+export const keyOf = async (passphrase, salt) =>
     crypto.subtle.deriveKey(stretching(salt), await material(passphrase, "deriveKey"), AES, false, USES);
 const hold = (key, salt) => {
     keys.set(++last, { key, salt });

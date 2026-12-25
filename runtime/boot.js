@@ -37,6 +37,7 @@ import * as locksModule     from "./locks.js";
 import * as componentsModule from "./components.js";
 import * as gfxModule      from "./gfx.js";
 import { globalImports }   from "./global.js";
+import { login }           from "./lock.js";
 
 /**
  * Build the WebAssembly import object.
@@ -116,6 +117,19 @@ function imports() {
 /** Engine-provided string functions: `wasm:js-string` is imported by name from the module, no glue object needed. */
 const COMPILE_OPTIONS = { builtins: ["js-string"] };
 
+/** The module as a response; a locked build (see lock.js) names it in the page and asks for the login first. */
+async function load(wasm, status) {
+    const locked = document.querySelector('meta[name="fw-lock"]')?.content;
+    if (!locked || !wasm.pathname.endsWith("/" + locked)) return fetch(wasm);
+    const response = await fetch(new URL(locked + ".lock", wasm));
+    if (!response.ok) return response;
+    const sealed = new Uint8Array(await response.arrayBuffer());
+    status.hidden = true;
+    const bytes = await login(sealed);
+    status.hidden = false;
+    return new Response(bytes, { headers: { "content-type": "application/wasm" } });
+}
+
 /**
  * Load and start a demo WASM module.
  *
@@ -135,7 +149,7 @@ export async function boot({ wasm, entry, imports: replace }) {
     try {
         let instance;
         const imports  = buildImports(() => instance, replace);
-        const response = await fetch(wasm);
+        const response = await load(wasm, statusEl ?? {});
 
         if (!response.ok) {
             throw new Error(

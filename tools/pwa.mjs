@@ -4,6 +4,8 @@
 import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 /** Every file below `dir` that a page can ask for, as paths relative to it, sorted. */
 export const files = async (dir) =>
@@ -23,7 +25,7 @@ export const worker = async (dir) => {
     return listed;
 };
 
-if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(sep).pop())) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
     const dir = process.argv[2];
     if (!dir) { console.error("usage: pwa.mjs <dir>"); process.exit(1); }
     console.log(`sw.js: ${(await worker(dir)).length} files held offline`);
