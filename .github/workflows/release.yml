@@ -18,6 +18,11 @@ on:
         required: false
         default: ""
         type: string
+      fw_version:
+        description: "The release of the platform's libraries these packages are built on (the base library's packages are named by it); empty: the same as version (a release of the whole platform)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -37,6 +42,7 @@ jobs:
         id: version
         env:
           INPUT_VERSION: ${{ github.event.inputs.version }}
+          INPUT_FW: ${{ github.event.inputs.fw_version }}
         run: |
           semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -56,6 +62,8 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "release=$release" >> "$GITHUB_OUTPUT"
+          # a release of this repository alone (a fix of the glue) is built on the last release of the platform: its NuGet packages depend on that one, not on a version that nobody made
+          echo "fw=${INPUT_FW#v}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@v6
         with:
@@ -85,12 +93,10 @@ jobs:
       # The tarball that is uploaded here is the one that is published: the package ships the runtime/ glue next to index.js.
       - name: Pack the npm package
         run: |
-          cp -r runtime tools/npm-package/runtime
-          mkdir tools/npm-package/testing && cp tests/e2e/lib.mjs tools/npm-package/testing/lib.mjs   # the server and the browser of the end-to-end tests: an application's tests use them
-          cp LICENSE NOTICE tools/npm-package/
-          cd tools/npm-package
+          bash tools/npm-package/assemble.sh "$RUNNER_TEMP/npm"
+          cd "$RUNNER_TEMP/npm"
           npm version --no-git-tag-version --allow-same-version "${{ steps.version.outputs.version }}"
-          npm pack --pack-destination ../..
+          npm pack --pack-destination "$GITHUB_WORKSPACE"
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -100,7 +106,7 @@ jobs:
       - name: What the NuGet packages depend on is on nuget.org at this version
         if: steps.version.outputs.release == 'true'
         run: |
-          v="${{ steps.version.outputs.version }}"
+          v="${{ steps.version.outputs.fw || steps.version.outputs.version }}"
           for id in fsharp.wasm.interop fsharp.wasm.store fsharp.wasm.accounts; do
             for attempt in $(seq 1 45); do
               curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null | jq -e --arg v "${v,,}" '.versions | index($v)' > /dev/null && continue 2
@@ -119,6 +125,8 @@ jobs:
           echo "RestoreAdditionalProjectSources=$HOME/.fsharp-wasm/feed" >> "$GITHUB_ENV"
 
       - name: Pack the NuGet packages
+        env:
+          FwVersion: ${{ steps.version.outputs.fw }}   # empty: the packages are built on the version they are made at
         run: bash build/pack.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7

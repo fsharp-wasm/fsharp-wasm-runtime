@@ -1,12 +1,14 @@
 // End-to-end: an application built for offline use (tools/pwa.mjs, runtime/sw.js, runtime/offline.js) and the vault (runtime/vault.js).
 //   node tests/e2e/offline.mjs
 // The files of a build start without a network; a new build waits until it is asked for, then replaces the old one.  A text sealed under a
-// passphrase comes back with it and only with it, and not after the key was forgotten.
+// passphrase comes back with it and only with it, and not after the key was forgotten.  A site of tools/site.mjs is network first: offline it
+// starts from its files, online a new release is seen at once.
 import { copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve, launch, checker } from './lib.mjs';
 import { worker } from '../../tools/pwa.mjs';
+import { site } from '../../tools/site.mjs';
 
 const app = await mkdtemp(join(tmpdir(), 'offline-'));
 for (const file of ['offline.js', 'vault.js']) await copyFile(new URL(`../../runtime/${file}`, import.meta.url), join(app, file));
@@ -94,6 +96,32 @@ check('and nobody else', /wrong passphrase/.test(shared.stranger.why ?? ''), JSO
 check('fewer bits are no key', /not a key/.test(shared.short.why ?? ''), JSON.stringify(shared.short));
 check('a proof is the same for the same passphrase and salt', shared.same[0] === shared.same[1] && atob(shared.same[0]).length === 32, shared.same.join());
 check('and another for another salt', shared.other !== shared.same[0]);
+const source = await mkdtemp(join(tmpdir(), 'site-src-')), out = await mkdtemp(join(tmpdir(), 'site-out-'));
+const release = async (title) => {
+  await writeFile(join(source, 'index.html'), `<!doctype html><html><head><meta charset="utf-8"><title>${title}</title></head><body></body></html>`);
+  await writeFile(join(source, 'notes.md'), 'not part of the site');
+  return site(out, [source]);
+};
+const files = await release('first');
+check('a site lists what a page can ask for', files.join() === './,index.html,register-sw.js', files.join());
+const host = await serve(out);
+const { browser: second, page: visit, errors: siteErrors } = await launch();
+await visit.goto(`${host.base}/`);
+await visit.waitForFunction(() => navigator.serviceWorker.controller !== null);
+check('with a content security policy', (await visit.content()).includes('http-equiv="Content-Security-Policy"'));
+await release('second');
+await visit.reload();
+check('online a new release is seen at once', (await visit.title()) === 'second', await visit.title());
+await visit.context().setOffline(true);
+await visit.reload();
+check('offline the site still starts', ['first', 'second'].includes(await visit.title()), await visit.title());
+await visit.context().setOffline(false);
+check('the site page has no errors', !siteErrors.length, siteErrors.join());
+await second.close();
+host.server.close();
+await rm(source, { recursive: true, force: true });
+await rm(out, { recursive: true, force: true });
+
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();

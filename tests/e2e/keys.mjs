@@ -131,7 +131,46 @@ const soft = await page.evaluate(async () => {
   return { ...out, log };
 });
 
+// what points: told when it changes, before the pointer event of it
+const pointers = await page.evaluate(async () => {
+  const { mount } = await import('/runtime/gfx.js');
+  const noop = () => {};
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gfx-pointer'; canvas.width = canvas.height = 100;
+  document.body.append(canvas);
+  canvas.setPointerCapture = noop;
+  const log = [];
+  const stop = mount({ exports: { onResize: noop, onKey: noop, onWheel: noop, frame: noop, onFinger: (f) => log.push(`finger${f}`), onPointer: (k) => log.push(`pointer${k}`) } }, canvas.id);
+  const send = (type, pointerType) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType, clientX: 5, clientY: 5 }));
+  send('pointermove', 'mouse'); send('pointerdown', 'touch'); send('pointermove', 'touch'); send('pointerdown', 'pen'); send('pointerdown', 'mouse');
+  stop();
+  return log;
+});
+
+// a screen whose own pointer is a finger: said at once, and once
+const handheld = await browser.newContext({ hasTouch: true, isMobile: true });
+const small = await handheld.newPage();
+await small.goto(`${base}/tests/e2e/keys.html`);
+const atOnce = await small.evaluate(async () => {
+  const { mount } = await import('/runtime/gfx.js');
+  const noop = () => {};
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gfx-handheld'; canvas.width = canvas.height = 100;
+  document.body.append(canvas);
+  canvas.setPointerCapture = noop;
+  const log = [];
+  const stop = mount({ exports: { onResize: noop, onKey: noop, onWheel: noop, frame: noop, onFinger: (f) => log.push(`finger${f}`), onPointer: (k) => log.push(`pointer${k}`) } }, canvas.id);
+  const before = [...log];
+  canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch', clientX: 5, clientY: 5 }));
+  stop();
+  return { before, after: log };
+});
+await handheld.close();
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+check('on a screen whose own pointer is a finger a module is told so before anything is touched, and once', same(atOnce, { before: ['finger1'], after: ['finger1', 'pointer0'] }), JSON.stringify(atOnce));
+check('a module that exports onFinger is told finger (1) or mouse and pen (0) when that changes, before the pointer event',
+  same(pointers, ['finger0', 'pointer2', 'finger1', 'pointer0', 'pointer2', 'finger0', 'pointer0', 'pointer0']), JSON.stringify(pointers));
 check('a mouse and a drag leave the focus on the canvas; a tap of a finger focuses the field, with the keyboard the module asked for; a tap elsewhere gives it back',
   soft.mouse && soft.drag && soft.open && soft.kept && soft.inputMode === 'decimal' && soft.closed && !soft.removed, JSON.stringify(soft));
 check('what the keyboard types is told as text and Backspace: composed, corrected and taken back; Enter is a key; the canvas did not lose the focus to anyone else',

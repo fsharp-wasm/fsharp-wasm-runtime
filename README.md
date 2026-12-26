@@ -185,6 +185,15 @@ SITE_LOGINS=$'mutinta:a long passphrase\nbursar:another long one' node tools/loc
 
 Passwords can be tried offline against the file (PBKDF2, 600,000 rounds): use long ones.  A login is taken away by building again; who has opened the module keeps it.
 
+## A site that works offline
+
+```bash
+node tools/site.mjs dist/site web App.wasm runtime=runtime   # the files, a content security policy, a service worker
+```
+
+For a host that sends no headers of its own (GitHub Pages). Network first: a new release is seen at once, the cache answers without a network. `tools/pwa.mjs` alone keeps an application cache
+first, where a new build waits until the page asks for it. Both are in the npm package (`@fsharp-wasm/runtime/site`, `/pwa`), which `tools/npm-package/assemble.sh` puts together.
+
 ## Demos
 
 | Demo | Description |
