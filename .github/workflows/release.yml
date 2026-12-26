@@ -151,7 +151,10 @@ jobs:
         run: |
           v="${{ steps.version.outputs.version }}"
           tag=latest; [[ "$v" == *-* ]] && tag=next
-          npm publish ./fsharp-wasm-runtime-*.tgz --access public --tag "$tag"
+          # a run that is repeated after a half-way failure (the NuGet push, say) must not stop here: what npm has already is not published again
+          if npm view "@fsharp-wasm/runtime@$v" version > /dev/null 2>&1; then echo "@fsharp-wasm/runtime@$v is on npm already"; else
+            npm publish ./fsharp-wasm-runtime-*.tgz --access public --tag "$tag"
+          fi
           if [[ "$tag" == next ]] && [[ -z "$(npm view @fsharp-wasm/runtime dist-tags.latest 2>/dev/null)" ]]; then
             npm dist-tag add "@fsharp-wasm/runtime@$v" latest
           fi
