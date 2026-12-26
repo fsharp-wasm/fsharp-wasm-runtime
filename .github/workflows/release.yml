@@ -85,13 +85,10 @@ jobs:
       # The tarball that is uploaded here is the one that is published: the package ships the runtime/ glue next to index.js.
       - name: Pack the npm package
         run: |
-          cp -r runtime tools/npm-package/runtime
-          mkdir tools/npm-package/testing && cp tests/e2e/lib.mjs tools/npm-package/testing/lib.mjs   # the server and the browser of the end-to-end tests: an application's tests use them
-          mkdir tools/npm-package/tools && cp tools/pwa.mjs tools/npm-package/tools/pwa.mjs   # an application's build writes its service worker with it
-          cp LICENSE NOTICE tools/npm-package/
-          cd tools/npm-package
+          bash tools/npm-package/assemble.sh "$RUNNER_TEMP/npm"
+          cd "$RUNNER_TEMP/npm"
           npm version --no-git-tag-version --allow-same-version "${{ steps.version.outputs.version }}"
-          npm pack --pack-destination ../..
+          npm pack --pack-destination "$GITHUB_WORKSPACE"
 
       - uses: actions/setup-dotnet@v5
         with:
