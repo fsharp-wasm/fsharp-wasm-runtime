@@ -4,8 +4,6 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <Version Condition="'$(Version)' == ''">0.1.0-preview</Version>
-    <!-- The packages of fsharp-wasm-core that these depend on (FSharp.Wasm.Interop, FSharp.Wasm.Store) come at the same version: a release of the base library comes first. -->
-    <FSharpWasmCoreVersion Condition="'$(FSharpWasmCoreVersion)' == ''">$(Version)</FSharpWasmCoreVersion>
     <Authors>The fsharp-wasm contributors</Authors>
     <Copyright>Copyright 2026 The fsharp-wasm contributors</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
