@@ -85,10 +85,10 @@ jobs:
       # The tarball that is uploaded here is the one that is published: the package ships the runtime/ glue next to index.js.
       - name: Pack the npm package
         run: |
-          bash tools/npm-package/assemble.sh out/npm
-          cd out/npm
+          bash tools/npm-package/assemble.sh "$RUNNER_TEMP/npm"
+          cd "$RUNNER_TEMP/npm"
           npm version --no-git-tag-version --allow-same-version "${{ steps.version.outputs.version }}"
-          npm pack --pack-destination ../..
+          npm pack --pack-destination "$GITHUB_WORKSPACE"
 
       - uses: actions/setup-dotnet@v5
         with:

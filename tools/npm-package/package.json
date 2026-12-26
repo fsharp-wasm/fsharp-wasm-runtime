@@ -37,8 +37,8 @@
     "./tokens.css": "./runtime/tokens.css",
     "./ui.css": "./runtime/ui.css",
     "./testing": "./testing/lib.mjs",
-    "./site": "./tools/site.mjs",
-    "./pwa": "./tools/pwa.mjs"
+    "./pwa": "./tools/pwa.mjs",
+    "./site": "./tools/site.mjs"
   },
   "files": [
     "index.js",
