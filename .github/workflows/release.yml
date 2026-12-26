@@ -3,7 +3,7 @@ name: Release
 # Tagging vX.Y.Z[-suffix] (on main) runs the end-to-end tests against the site, publishes the npm package @fsharp-wasm/runtime (the secret NPM_TOKEN; a tag run without it
 # fails), the NuGet packages FSharpWasmRuntime, .Store and .Accounts (the secret NUGET_API_KEY), and a GitHub release with the showcase site as a zip (landing page + prebuilt
 # demos).  No compiler is needed: site/ holds the prebuilt demos.  The NuGet packages depend on FSharp.Wasm.Interop, .Store and .Accounts of fsharp-wasm-core at the same version: that
-# release comes first, and a push waits until nuget.org has them; the pack of a dry run takes them from a checkout of fsharp-wasm-core.
+# release comes first, and a push waits until nuget.org has them; a dry run packs them itself, from fsharp-wasm-core.
 # A release is made by "Run workflow" on main with the input `version` (X.Y.Z or X.Y.Z-suffix): the run does everything below and makes the tag v<version> itself, with the GitHub
 # release, once the packages are pushed (a run that fails before that leaves no tag, and can be run again).  Pushing a tag v<version> on main by hand does the same.
 # Run without a version it is a dry run: everything but the push, the release and the tag, and the files uploaded as an artifact.
@@ -96,16 +96,30 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      # the base library as a checkout, for the pack of a version that nuget.org does not have yet (a dry run, CI)
-      - uses: actions/checkout@v6
-        with:
-          repository: fsharp-wasm/fsharp-wasm-core
-          # a dry run of develop packs against the base library of develop; a release is made from main
-          ref: ${{ github.ref_name == 'develop' && 'develop' || 'main' }}
-          path: core
+      # nuget.org lists a package some minutes after the push; the repositories are released one after the other, so wait for the ones this depends on.
+      - name: What the NuGet packages depend on is on nuget.org at this version
+        if: steps.version.outputs.release == 'true'
+        run: |
+          v="${{ steps.version.outputs.version }}"
+          for id in fsharp.wasm.interop fsharp.wasm.store fsharp.wasm.accounts; do
+            for attempt in $(seq 1 45); do
+              curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null | jq -e --arg v "${v,,}" '.versions | index($v)' > /dev/null && continue 2
+              echo "$id $v is not on nuget.org yet (try $attempt of 45)"; sleep 20
+            done
+            echo "::error::$id $v is not on nuget.org: release fsharp-wasm-core with the same version first"; exit 1
+          done
+
+      # A dry run has no release of the base library to restore: it is packed here at this version, from its develop or main (tools/fw/feed.sh of fsharp-wasm-core).
+      - name: The base library, packed (a dry run only)
+        if: steps.version.outputs.release != 'true'
+        run: |
+          fw="$RUNNER_TEMP/fw"
+          git clone -q --depth 1 --branch "${{ github.ref_name == 'develop' && 'develop' || 'main' }}" https://github.com/fsharp-wasm/fsharp-wasm-core "$fw/fsharp-wasm-core"
+          FW_SELF="$PWD" bash "$fw/fsharp-wasm-core/tools/fw/feed.sh" "${{ steps.version.outputs.version }}"
+          echo "RestoreAdditionalProjectSources=$HOME/.fsharp-wasm/feed" >> "$GITHUB_ENV"
 
       - name: Pack the NuGet packages
-        run: FSHARP_WASM_CORE_DIR="$PWD/core" bash build/pack.sh "${{ steps.version.outputs.version }}"
+        run: bash build/pack.sh "${{ steps.version.outputs.version }}"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -133,19 +147,6 @@ jobs:
           if [[ "$tag" == next ]] && [[ -z "$(npm view @fsharp-wasm/runtime dist-tags.latest 2>/dev/null)" ]]; then
             npm dist-tag add "@fsharp-wasm/runtime@$v" latest
           fi
-
-      # nuget.org lists a package some minutes after the push; the repositories are released one after the other, so wait for the ones this depends on.
-      - name: What the NuGet packages depend on is on nuget.org at this version
-        if: steps.version.outputs.release == 'true'
-        run: |
-          v="${{ steps.version.outputs.version }}"
-          for id in fsharp.wasm.interop fsharp.wasm.store fsharp.wasm.accounts; do
-            for attempt in $(seq 1 45); do
-              curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null | jq -e --arg v "${v,,}" '.versions | index($v)' > /dev/null && continue 2
-              echo "$id $v is not on nuget.org yet (try $attempt of 45)"; sleep 20
-            done
-            echo "::error::$id $v is not on nuget.org: release fsharp-wasm-core with the same version first"; exit 1
-          done
 
       - name: The key for nuget.org is there
         if: steps.version.outputs.release == 'true' && env.NUGET_API_KEY == ''

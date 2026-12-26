@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # pack.sh — NuGet packages of the runtime's F# bindings: dist/nupkg/<PackageId>.<version>.nupkg
 #
-#   bash build/pack.sh [version]        # default: 0.1.0-preview (Directory.Build.props)
+#   bash build/pack.sh [version] [--pinned]    # default version: 0.1.0-preview (Directory.Build.props)
 #
-# Every project that says IsPackable is packed.  FSharp.Wasm.Interop, FSharp.Wasm.Store and FSharp.Wasm.Accounts are dependencies at the same version: with FSHARP_WASM_CORE_DIR (a checkout of
-# fsharp-wasm-core) they are built from it and packed with the right version; a version that is not released yet is restored from a pack of that checkout in a feed of its own
-# (the same as the graphics repository does).  Nothing is published; a release uploads what this makes.
+# Every project that says IsPackable is packed.  FSharp.Wasm.Interop, FSharp.Wasm.Store and FSharp.Wasm.Accounts are dependencies at one version, FwVersion (a release of the base library comes
+# first): a release packs at its own version, --pinned (CI of a commit that is no release) leaves FwVersion at what Directory.Build.targets names, and an environment that sets FwVersion
+# (tools/fw/latest.sh) wins over both.  A version that is not released yet (a dry run of a release) is restored from a feed: RestoreAdditionalProjectSources, which tools/fw/feed.sh of
+# fsharp-wasm-core makes.  Nothing is published; a release uploads what this makes.
 set -euo pipefail
 # The libraries ask for the lowest FSharp.Core they work with (10.0.100), not the one of the SDK that packs them: the release of 0.2.0-preview was packed on a runner with SDK 11 and asked its
 # consumers for FSharp.Core 11.0.102, which an application on SDK 10 does not have (a FileNotFoundException at run time, found 2026-12-25).  A property given on the command line reaches every
@@ -15,12 +16,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/dist/nupkg"
 VERSION="${1:-0.1.0-preview}"
 rm -rf "$OUT"; mkdir -p "$OUT"
-if [[ -n "${FSHARP_WASM_CORE_DIR:-}" ]]; then
-  FEED="$ROOT/dist/core-feed"; rm -rf "$FEED"
-  for p in Interop Data Store Accounts; do dotnet pack "$FSHARP_WASM_CORE_DIR/FSharp.Wasm.$p/FSharp.Wasm.$p.fsproj" -c Release -p:Version="$VERSION" "${FSCORE[@]}" -o "$FEED" --nologo -v q; done
-  export RestoreAdditionalProjectSources="$FEED"
-fi
+FW=()
+[[ -n "${FwVersion:-}" || "${2:-}" == --pinned || $# -eq 0 ]] || FW=("-p:FwVersion=$VERSION")
 for proj in $(grep -l '<IsPackable>true' "$ROOT"/src/*.fsproj "$ROOT"/src/*/*.fsproj | sort); do
-  dotnet pack "$proj" -c Release -p:Version="$VERSION" "${FSCORE[@]}" -o "$OUT" --nologo -v q
+  dotnet pack "$proj" -c Release -p:Version="$VERSION" "${FW[@]}" "${FSCORE[@]}" -o "$OUT" --nologo -v q
 done
 ls -1 "$OUT"

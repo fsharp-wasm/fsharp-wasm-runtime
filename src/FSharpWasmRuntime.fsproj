@@ -16,8 +16,7 @@
   <ItemGroup>
     <!-- The host-interop attributes ([<Import>], nativeOnly, [<Export>]) are the compiled library FSharp.Wasm.Interop, as for every library of the platform: the project of a checkout
          of fsharp-wasm-core when FSHARP_WASM_CORE_DIR names one (a change of both in one go), its package otherwise.  A program has one set of them: two modules named Fable.Core do not compile. -->
-    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Interop/FSharp.Wasm.Interop.fsproj" Condition="'$(FSHARP_WASM_CORE_DIR)' != ''" />
-    <PackageReference Include="FSharp.Wasm.Interop" Version="$(FSharpWasmCoreVersion)" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
+    <PackageReference Include="FSharp.Wasm.Interop" />
 
     <!-- Browser core modules -->
     <Compile Include="Browser/Dom.fs" />

@@ -17,7 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../FSharpWasmRuntime.fsproj" />
-    <ProjectReference Include="$(FSHARP_WASM_CORE_DIR)/FSharp.Wasm.Store/FSharp.Wasm.Store.fsproj" Condition="'$(FSHARP_WASM_CORE_DIR)' != ''" />
-    <PackageReference Include="FSharp.Wasm.Store" Version="$(FSharpWasmCoreVersion)" Condition="'$(FSHARP_WASM_CORE_DIR)' == ''" />
+    <PackageReference Include="FSharp.Wasm.Store" />
   </ItemGroup>
 </Project>
