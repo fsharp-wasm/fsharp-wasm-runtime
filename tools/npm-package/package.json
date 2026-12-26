@@ -36,12 +36,14 @@
     "./theme.css": "./runtime/theme.css",
     "./tokens.css": "./runtime/tokens.css",
     "./ui.css": "./runtime/ui.css",
-    "./testing": "./testing/lib.mjs"
+    "./testing": "./testing/lib.mjs",
+    "./pwa": "./tools/pwa.mjs"
   },
   "files": [
     "index.js",
     "runtime/",
-    "testing/"
+    "testing/",
+    "tools/"
   ],
   "keywords": [
     "fsharp",

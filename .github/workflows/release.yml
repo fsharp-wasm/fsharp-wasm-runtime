@@ -87,6 +87,7 @@ jobs:
         run: |
           cp -r runtime tools/npm-package/runtime
           mkdir tools/npm-package/testing && cp tests/e2e/lib.mjs tools/npm-package/testing/lib.mjs   # the server and the browser of the end-to-end tests: an application's tests use them
+          mkdir tools/npm-package/tools && cp tools/pwa.mjs tools/npm-package/tools/pwa.mjs   # an application's build writes its service worker with it
           cp LICENSE NOTICE tools/npm-package/
           cd tools/npm-package
           npm version --no-git-tag-version --allow-same-version "${{ steps.version.outputs.version }}"
