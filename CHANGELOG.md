@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`tools/site.mjs`** (2026-12-26): a static site that works offline, with a content security policy; it was `tools/fw/site.mjs` of fsharp-wasm-core, merged with `tools/pwa.mjs` (one worker, with the
+  strategy as an option). Both tools are in the npm package.
 - **`FSharpWasmRuntime.Accounts`** (2026-12-25): `Browser.Accounts.ports url`, the browser's Web Crypto and `fetch` behind `FSharp.Wasm.Accounts`.
 - **NuGet packages** (2026-12-25): `FSharpWasmRuntime` and `FSharpWasmRuntime.Store` are packable (`build/pack.sh`), with their sources under `fable/` as the other libraries; the host-interop attributes are the package `FSharp.Wasm.Interop` (the project of a checkout of fsharp-wasm-core when `FSHARP_WASM_CORE_DIR` names one) and no longer a copy of `Interop.fs` in this repository (removed).  The release workflow pushes them to nuget.org beside the npm package.  Measured 2026-12-25: the counter demo compiles to the same 34 364 bytes against a core checkout and against the package restored into an empty packages folder.
 - The npm package ships the server and the browser of the end-to-end tests as `@fsharp-wasm/runtime/testing`, so that an application's tests need no checkout of this repository.
