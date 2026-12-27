@@ -8,4 +8,4 @@ rm -rf "$DEST"; mkdir -p "$DEST/testing" "$DEST/tools"
 cp "$SRC"/tools/npm-package/{package.json,index.js,README.md} "$SRC"/{LICENSE,NOTICE} "$DEST/"
 cp -r "$SRC/runtime" "$DEST/runtime"
 cp "$SRC/tests/e2e/lib.mjs" "$DEST/testing/lib.mjs"   # the server and the browser of the end-to-end tests: an application's tests use them
-cp "$SRC"/tools/{pwa,site}.mjs "$DEST/tools/"         # an application's build writes its service worker, or its whole offline site, with them
+cp "$SRC"/tools/{pwa,site,lock}.mjs "$DEST/tools/"    # an application's build writes its service worker, its whole offline site, or a locked build of it, with them
