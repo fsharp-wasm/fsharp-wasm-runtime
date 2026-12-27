@@ -38,7 +38,8 @@
     "./ui.css": "./runtime/ui.css",
     "./testing": "./testing/lib.mjs",
     "./pwa": "./tools/pwa.mjs",
-    "./site": "./tools/site.mjs"
+    "./site": "./tools/site.mjs",
+    "./lock-site": "./tools/lock.mjs"
   },
   "files": [
     "index.js",
