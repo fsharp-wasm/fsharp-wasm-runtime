@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- `Browser.Files.pickWithin accept most onFile` (2026-12-28): `pickBytes` for a place that takes only so much; a picture larger than `most` bytes is drawn smaller and becomes a JPEG that fits, so that the photo of a
+  paper can be filed (`tests/e2e/files.mjs`, 3 checks more). First user: the documents of fsharp-wasm-teach.
 - `runtime/gfx.js` (`mount`): a module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it, and at once where the screen's own pointer is a finger (`pointer: coarse`), so that a tablet draws for a finger from the first frame (2026-12-25; `tests/e2e/keys.mjs`, 2 checks more, which fail without the change).  Opt-in by the export.  First user: the accounting grid, where a finger drags the table and a mouse selects a range.
 - **`tools/site.mjs`** (2026-12-26): a static site that works offline, with a content security policy; it was `tools/fw/site.mjs` of fsharp-wasm-core, merged with `tools/pwa.mjs` (one worker, with the
   strategy as an option). Both tools are in the npm package.

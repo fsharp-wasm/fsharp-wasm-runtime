@@ -125,6 +125,10 @@ const soft = await page.evaluate(async () => {
   out.kept = !canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));   // the press a browser makes up after a finger
   typed(' Lu'); typed(' Lus'); typed(' Lux'); typed(' Lu'); typed(' '); typed('');     // composed, corrected, taken back, and once more than was typed here
   field().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Enter' }));
+  // a hardware keyboard on a touch device: the keys that are not text go to the module, the field's caret stays; text, Backspace and the space bar are the input event's
+  const arrow = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'ArrowLeft' });
+  field().dispatchEvent(arrow); out.arrowHeld = arrow.defaultPrevented;
+  for (const init of [{ key: 'Escape' }, { key: 'a' }, { key: 'Backspace' }, { key: ' ' }, { key: 'Process' }, { key: 'Ä', isComposing: true }]) field().dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }));
   mode = 0; tap('touch'); out.closed = document.activeElement === canvas;
   stop();
   out.removed = canvas.nextElementSibling !== null && canvas.nextElementSibling.tagName === 'INPUT';
@@ -174,7 +178,9 @@ check('a module that exports onFinger is told finger (1) or mouse and pen (0) wh
 check('a mouse and a drag leave the focus on the canvas; a tap of a finger focuses the field, with the keyboard the module asked for; a tap elsewhere gives it back',
   soft.mouse && soft.drag && soft.open && soft.kept && soft.inputMode === 'decimal' && soft.closed && !soft.removed, JSON.stringify(soft));
 check('what the keyboard types is told as text and Backspace: composed, corrected and taken back; Enter is a key; the canvas did not lose the focus to anyone else',
-  same(soft.log, ['text:Lu', 'text:s', 'key:Backspace', 'text:x', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Enter']), JSON.stringify(soft.log));
+  same(soft.log.slice(0, 9), ['text:Lu', 'text:s', 'key:Backspace', 'text:x', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Backspace', 'key:Enter']), JSON.stringify(soft.log));
+check('a hardware keyboard while the field has the focus: Tab, Escape and the arrows are told as keys (the arrows keep the field\'s caret); typed text, Backspace, the space bar and a composition are left to the input event',
+  same(soft.log.slice(9, 11), ['key:ArrowLeft', 'key:Escape']) && soft.arrowHeld && soft.log.length === 11, JSON.stringify(soft.log));
 check('with onText: the characters are text, a key up of them is not sent, the other keys are keys',
   same(heard.withText, ['text:H', 'text:.', 'text:?', 'text:"', 'text:ä', 'text:ß', 'text:é', 'text:€', 'text:@', 'text:{',
                         'key0: ', 'key0:Backspace', 'key0:ArrowLeft', 'key0:Enter', 'key0:Dead', 'key0:Undo']),

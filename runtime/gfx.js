@@ -19,7 +19,7 @@
  * dragging, a finger moves what it drags.
  * A canvas opens no on-screen keyboard.  A module that exports `keyboard` (with `onText`) is asked after a tap of a finger or a pen whether what now has the focus is typed into
  * (0 no, 1 text, 2 a number): then a field that the page does not show takes the focus, and what is typed there comes as `onText` and `onKey`; the canvas is moved up when the
- * keyboard would cover what was tapped.  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
+ * keyboard would cover what was tapped (a hardware keyboard that types into that field still gets its Tab, Escape, arrows, shortcuts and chords as keys).  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
  * what it keeps (an autosave that waits for a quiet moment would lose the last one).
  */
 
@@ -187,8 +187,8 @@ export const pendingKey = () => key;
 /** How far a finger may move and still have tapped. */
 const TAP = 10;
 
-/** The field that the on-screen keyboard types into, for a canvas.  `text` and `press` are told what was typed and which keys. */
-function softKeyboard(canvas, text, press) {
+/** The field that the on-screen keyboard types into, for a canvas.  `text` and `press` are told what was typed and which keys; `keys(kind, e)` takes the key events of a hardware keyboard. */
+function softKeyboard(canvas, text, press, keys) {
     const field = document.createElement("input");
     field.setAttribute("aria-hidden", "true");
     Object.assign(field, { autocomplete: "off", spellcheck: false, tabIndex: -1 });
@@ -209,7 +209,8 @@ function softKeyboard(canvas, text, press) {
         shown = now;
         if (!now.length) rest();
     });
-    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { press("Enter"); rest(); e.preventDefault(); } });
+    field.addEventListener("keydown", (e) => { if (e.key === "Enter") { press("Enter"); rest(); e.preventDefault(); } else keys(0, e); });
+    field.addEventListener("keyup", (e) => keys(1, e));
 
     // keep what was tapped above the keyboard, which covers the page and does not resize it
     let tapped = 0;
@@ -255,7 +256,7 @@ export function mount(instance, canvasId) {
     resize();
 
     const typing = ex.keyboard && ex.onText
-        ? softKeyboard(canvas, (t) => { key = t; ex.onText(); }, (k) => { key = k; ex.onKey(0); })
+        ? softKeyboard(canvas, (t) => { key = t; ex.onText(); }, (k) => { key = k; ex.onKey(0); }, (kind, e) => fromField(kind, e))
         : null;
     let down = [0, 0];
     let finger;
@@ -356,6 +357,16 @@ export function mount(instance, canvasId) {
     };
     canvas.addEventListener("keydown", onKey(0));
     canvas.addEventListener("keyup", onKey(1));
+    // A hardware keyboard on a touch device (a tablet with a cover, a phone with a Bluetooth keyboard) types into the field of the on-screen keyboard while it has the focus: what is not typed
+    // text (Tab, Escape, the arrows, shortcuts and chords) goes the way it goes from the canvas.  The text, Backspace and the space bar reach the module through the field's own `input` event,
+    // composed and corrected as the platform made them, and Enter is told by the field.
+    const fromField = (kind, e) => {
+        const plain = !(e.ctrlKey || e.metaKey);
+        if (e.isComposing || e.key === "Enter" || e.key === "Process" || e.key === "Unidentified" || (plain && (e.key === "Backspace" || e.key === " ")) || isText(e)) return;
+        onKey(kind)(e);
+        // the field holds one space and its caret stays at the end of it, or the next character would be told in the wrong place
+        if (!e.defaultPrevented && /^(Arrow|Home$|End$|Delete$|Page)/.test(e.key)) e.preventDefault();
+    };
 
     // the loop runs only while the canvas is on screen (a page may embed several of them, or scroll one out of view)
     let raf = 0;
