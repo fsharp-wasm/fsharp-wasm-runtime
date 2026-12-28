@@ -33,3 +33,11 @@ let private jsPickBytes (accept: string) (onFile: string -> string -> unit) : un
 /// `pick` for a file that is not text (a ZIP, a DOCX, an image): `onFile fileName bytes`.
 let pickBytes (accept: string) (onFile: string -> byte[] -> unit) : unit =
     jsPickBytes accept (fun name text -> onFile name (Array.init text.Length (fun i -> byte text.[i])))
+
+[<Import("pickWithin", "runtime/files.js")>]
+let private jsPickWithin (accept: string) (most: int) (onFile: string -> string -> unit) : unit = nativeOnly
+
+/// `pickBytes` for a place that takes only so much: a picture larger than `most` bytes is made smaller (as a JPEG, its name ending ".jpg") until it
+/// fits, so that the photo of a paper can be filed.  Any other file comes as it is; whether it is too large is the caller's to say.
+let pickWithin (accept: string) (most: int) (onFile: string -> byte[] -> unit) : unit =
+    jsPickWithin accept most (fun name text -> onFile name (Array.init text.Length (fun i -> byte text.[i])))

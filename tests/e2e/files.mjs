@@ -52,6 +52,29 @@ check('pick: a dialog that is left without a file calls nothing', f.picked.lengt
 const all = Buffer.from(Array.from({ length: 70000 }, (_, i) => i % 256));
 const g = await pick('.docx', { name: 'a.docx', mimeType: 'application/octet-stream', buffer: all }, 'pickBytes');
 check('pickBytes: every byte comes back as the character of its code', g.picked.length === 1 && g.picked[0].text.length === all.length && [...g.picked[0].text].every((ch, i) => ch.charCodeAt(0) === all[i]), `${g.picked[0]?.text.length}`);
+// pickWithin: a picture that is too large is drawn smaller until its JPEG fits; what fits, and what is no picture, comes as it is
+const within = async (accept, most, file) => {
+  await page.evaluate(async ([a, n]) => { const m = await import('/runtime/files.js'); window.__picked = []; document.addEventListener('click', () => m.pickWithin(a, n, (name, bytes) => window.__picked.push({ name, bytes })), { once: true }); }, [accept, most]);
+  const opened = new Promise((resolve) => { chooserWanted = resolve; });
+  await page.mouse.click(5, 5);
+  await (await opened).setFiles(file);
+  await page.waitForFunction(() => window.__picked.length > 0);
+  return page.evaluate(() => window.__picked[0]);
+};
+// noise does not compress: a PNG of some megabytes
+const noise = await page.evaluate(async () => {
+  const canvas = new OffscreenCanvas(1600, 1200), context = canvas.getContext('2d'), image = context.createImageData(1600, 1200);
+  for (let i = 0; i < image.data.length; i += 65536) crypto.getRandomValues(image.data.subarray(i, i + 65536));
+  context.putImageData(image, 0, 0);
+  return Array.from(new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer()), (b) => String.fromCharCode(b)).join('');
+});
+const png = { name: 'birth certificate.png', mimeType: 'image/png', buffer: Buffer.from(noise, 'latin1') };
+const h = await within('image/*', 400000, png);
+check(`pickWithin: a picture of ${png.buffer.length} bytes is made to fit (${h.bytes.length}), a JPEG and named so`, h.name === 'birth certificate.jpg' && h.bytes.length <= 400000 && h.bytes.charCodeAt(0) === 0xff && h.bytes.charCodeAt(1) === 0xd8, h.name);
+const i = await within('', 1000000, { name: 'small.txt', mimeType: 'text/plain', buffer: Buffer.from('as it is') });
+check('pickWithin: what fits comes as it is', i.name === 'small.txt' && i.bytes === 'as it is', JSON.stringify(i));
+const j = await within('', 1000, { name: 'broken.png', mimeType: 'image/png', buffer: all });
+check('pickWithin: what cannot be drawn comes as it is, however large', j.name === 'broken.png' && j.bytes.length === all.length, `${j.bytes.length}`);
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
 
 await browser.close();
