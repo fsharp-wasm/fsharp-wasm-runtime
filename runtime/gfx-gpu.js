@@ -18,7 +18,7 @@
  * mode, a blur or a colour matrix, a compound path.  `gpuStats()` has the counts by reason; a page that must be exact (a test) asserts that they are zero.
  */
 import { attach, fontOf, mount as mountCanvas } from "./gfx.js";
-export { cursor, announce, pendingKey, now, measure } from "./gfx.js";
+export { cursor, announce, pendingKey, now, measure, imageWidth, imageHeight, imagesArrived } from "./gfx.js";
 
 const F = 40;                                   // floats per instance (see the shader)
 const K = { rect: 0, ellipse: 1, rectStroke: 2, ellipseStroke: 3, rectShadow: 4, ellipseShadow: 5, sprite: 6, triangle: 7, clear: 8 };
@@ -353,6 +353,8 @@ export const shadowBegin = (ox, oy, blurPx, r, g, b, a) => {
     st.shadow = { ox, oy, sigma: blurPx / 2, r, g, b, a };
 };
 export const shadowEnd = () => restore();
+/** Pictures are not drawn here yet: counted like the other things this host leaves out. */
+export const image = () => no("pictures");
 
 const triangles = (pts) => {                    // ear clipping of a simple polygon
     const out = [], idx = pts.map((_, i) => i);
