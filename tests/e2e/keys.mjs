@@ -87,6 +87,14 @@ const taken = await page.evaluate(async () => {
     pickyLeftUp: prevented(picky.canvas, 'keyup', 'ArrowLeft'),
     pickyTab: prevented(picky.canvas, 'keydown', 'Tab'),
     pickyEscape: prevented(picky.canvas, 'keydown', 'Escape'),
+    // the keys of the browser stay the browser's for a module that answers nothing: F11 is its fullscreen, F5 its reload; a letter and Tab are still the module's
+    legacyF11: prevented(legacy.canvas, 'keydown', 'F11'),
+    legacyF5: prevented(legacy.canvas, 'keydown', 'F5'),
+    legacyVolume: prevented(legacy.canvas, 'keydown', 'AudioVolumeUp'),
+    legacyLetter: prevented(legacy.canvas, 'keydown', 'q'),
+    legacyF2Heard: (() => { const heard = []; const m = make({ onKey: () => heard.push(pendingKey()) }); prevented(m.canvas, 'keydown', 'F2'); m.stop(); return heard.join(); })(),
+    ownsF5: (() => { const m = make({ onKey: () => (pendingKey() === 'F5' ? 1 : 0) }); const r = prevented(m.canvas, 'keydown', 'F5'); m.stop(); return r; })(),
+    pickyF11: prevented(picky.canvas, 'keydown', 'F11'),
   };
   const wheel = (c) => !c.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 100 }));
   const scrolls = make({ onKey: noop, onWheel: () => 0 });
@@ -193,7 +201,8 @@ check('an editor is told the modifier keys when they change, before the event th
                          'mods:8', 'key0: ', 'mods:0', 'key1: ', 'mods:1', 'pointer2', 'mods:2']), JSON.stringify(heard.editor));
 check('a module that answers onKey with a number takes the keys it says (1) and leaves the others (0) to the browser: Tab and Escape are not swallowed',
   taken.pickyLeft && taken.pickyLeftUp && !taken.pickyTab && !taken.pickyEscape, JSON.stringify(taken));
-check('a module that answers nothing still takes every key, Tab too', taken.legacyTab, JSON.stringify(taken));
+check('a module that answers nothing still takes every key, Tab too, but not the keys of the browser: F11 and F5 and the volume key pass, a letter does not; it is told F2 all the same; a module that answers 1 for F5 takes it, one that answers 0 for F11 leaves it',
+  taken.legacyTab && taken.legacyLetter && !taken.legacyF11 && !taken.legacyF5 && !taken.legacyVolume && taken.legacyF2Heard === 'F2' && taken.ownsF5 && !taken.pickyF11, JSON.stringify(taken));
 check('an onWheel that answers 0 leaves the wheel to the page, one that answers nothing takes it', !taken.wheelLeft && taken.wheelTaken, JSON.stringify(taken));
 check('onBlur is called each time the canvas loses the focus', same(taken.blurs, ['blur', 'blur']), JSON.stringify(taken.blurs));
 check('no page errors', errors.length === 0, JSON.stringify(errors).slice(0, 300));
