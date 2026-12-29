@@ -12,7 +12,7 @@
  * wheel or key event that carries it: an editor needs it for Shift-click, Alt-drag and Ctrl-wheel, and a pointer event of the platform does not say it.  A module that exports
  * `onChord` is sent the chords of an editor (Ctrl or Cmd with A, C, D, E, G, K, M, O, S, V, X, Enter, 0, 1, 2, plus, minus; with Shift too) as keys named "Ctrl+C", "Ctrl+Shift+G", "Ctrl+Plus"
  * (read with `pendingKey`), and the browser's own right-click menu is left out of the way; every other chord stays the browser's.
- * A key is the module's by default (the browser's action for it is prevented).  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
+ * A key is the module's by default (the browser's action for it is prevented), except the function keys and the media, volume and browser keys: F11 (fullscreen), F5 (reload), F12 (tools) stay the browser's for a module that answers nothing.  An `onKey` (and an `onWheel`) that returns a number says whether it took the event: 0 leaves it to the browser (Tab moves
  * the focus on, so the canvas is no keyboard trap; a game that has no use for Escape does not swallow it), anything else takes it.  A module that exports `onBlur` is told when the
  * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
  * A module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it (and at once, where the screen's own pointer is a finger): where a mouse selects by
@@ -340,6 +340,9 @@ export function mount(instance, canvasId) {
         if (e.altKey) return !/[A-Za-z0-9]/.test(e.key);
         return true;
     };
+    // The keys of the browser and of the system: F11 is its fullscreen, F5 its reload, F12 its tools, F1 its help; the media, volume and browser keys are the system's.  A module that answers nothing
+    // is told them but does not take them; one that answers 1 for a function key takes it (a game that owns F5, an editor that owns F2).
+    const browserKey = (e) => /^F([1-9]|1[0-9]|2[0-4])$/.test(e.key) || /^(Audio|Media|Browser|Launch|Volume)/.test(e.key) || e.key === "ContextMenu" || e.key === "PrintScreen";
     // kind: 0 down, 1 up.  A module that exports `onText` is sent the characters as text (a key down only, nothing on the way up) and the other keys as keys; one that does not,
     // gets every key as a key, as it always did.
     const onKey = (kind) => (e) => {
@@ -352,8 +355,9 @@ export function mount(instance, canvasId) {
         if (ex.onText && isText(e)) { if (kind === 0) { key = e.key; ex.onText(); e.preventDefault(); } return; }
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         key = e.key;
-        // a module that answers with a number says whether the key was its own; one that answers nothing takes every key, as it always did
-        if (ex.onKey(kind) !== 0) e.preventDefault();
+        // a module that answers with a number says whether the key was its own; one that answers nothing takes every key, as it always did, except the keys that belong to the browser and the system
+        const took = ex.onKey(kind);
+        if (took === undefined ? !browserKey(e) : took !== 0) e.preventDefault();
     };
     canvas.addEventListener("keydown", onKey(0));
     canvas.addEventListener("keyup", onKey(1));
