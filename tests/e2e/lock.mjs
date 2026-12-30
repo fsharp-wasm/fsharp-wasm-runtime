@@ -22,7 +22,7 @@ await writeFile(join(dir, 'App.wasm'), secret);
 await writeFile(join(dir, 'index.html'), `<!DOCTYPE html><html><head><title>Locked</title><link rel="icon" href="data:,"></head><body><script type="module">
   import { login } from "./runtime/lock.js";
   const sealed = new Uint8Array(await (await fetch("App.wasm.lock")).arrayBuffer());
-  window.__opened = Array.from(await login(sealed));
+  window.__opened = Array.from(await login(sealed, "Locked", (...who) => (window.__who = who)));
 </script></body></html>`);
 await lockSite(dir, 'App.wasm', logins);
 
@@ -47,6 +47,7 @@ await page.getByLabel('Password').press('Enter');
 await page.waitForFunction(() => window.__opened);
 assert.deepEqual(await page.evaluate(() => window.__opened), Array.from(secret));
 assert.equal(await page.locator('form').count(), 0, 'the form is gone');
+assert.deepEqual(await page.evaluate(() => window.__who), ['mutinta', 'a long enough password'], 'told who opened it, the wrong try not among them');
 assert.deepEqual(errors, []);
 
 await browser.close();
