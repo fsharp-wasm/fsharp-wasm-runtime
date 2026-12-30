@@ -173,6 +173,33 @@ export const measure = (s, size, weight) => { cx.font = fontOf(size, weight); re
 /** A clock with fractions of a millisecond (`performance.now()`): what a module needs to measure what a message or a build costs. */
 export const now = () => performance.now();
 
+// Pictures by address: loaded once, drawn when they are there.  `imagesArrived` counts the loads that ended, so that a host draws again.
+const images = new Map();
+let arrived = 0;
+const picture = (src) => {
+    let img = images.get(src);
+    if (!img) {
+        img = new Image();
+        img.onload = img.onerror = () => { arrived++; };
+        // a picture of another origin is shown, never read back: no credentials and no referrer go with the request
+        img.referrerPolicy = "no-referrer";
+        img.src = src;
+        images.set(src, img);
+    }
+    return img;
+};
+export const imageWidth    = (src) => picture(src).naturalWidth;
+export const imageHeight   = (src) => picture(src).naturalHeight;
+export const imagesArrived = () => arrived;
+export const image = (src, x, y, w, h, alpha) => {
+    const img = picture(src);
+    if (!img.complete || !img.naturalWidth) return;
+    const before = cx.globalAlpha;
+    cx.globalAlpha = before * alpha;
+    cx.drawImage(img, x, y, w, h);
+    cx.globalAlpha = before;
+};
+
 export const cursor     = (k) => { cv.style.cursor = CURSORS[k] ?? "default"; };
 /**
  * Tell the page something that is not drawing: a `gfx` event on the canvas, `detail = { kind, a, b }`.  A module can send

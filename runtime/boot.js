@@ -118,14 +118,14 @@ function imports() {
 const COMPILE_OPTIONS = { builtins: ["js-string"] };
 
 /** The module as a response; a locked build (see lock.js) names it in the page and asks for the login first. */
-async function load(wasm, status) {
+async function load(wasm, status, opened) {
     const locked = document.querySelector('meta[name="fw-lock"]')?.content;
     if (!locked || !wasm.pathname.endsWith("/" + locked)) return fetch(wasm);
     const response = await fetch(new URL(locked + ".lock", wasm));
     if (!response.ok) return response;
     const sealed = new Uint8Array(await response.arrayBuffer());
     status.hidden = true;
-    const bytes = await login(sealed);
+    const bytes = await login(sealed, document.title, opened);
     status.hidden = false;
     return new Response(bytes, { headers: { "content-type": "application/wasm" } });
 }
@@ -137,10 +137,12 @@ async function load(wasm, status) {
  * @param {URL}    options.wasm   - URL to the .wasm file (use `new URL("X.wasm", import.meta.url)`)
  * @param {string} options.entry  - name of the exported F# function to call after load
  * @param {object} [options.imports] - glue modules to use instead of the ones here, by import path: `{ "runtime/gfx.js": gpuHost }`
+ * @param {(instance: WebAssembly.Instance, name: string, password: string) => void} [options.signedIn] - a locked build: called once, after the entry,
+ *          with the login that opened the lock, so that an application with accounts of its own need not ask again.  Nothing keeps it.
  * @returns {Promise<WebAssembly.Instance|undefined>} the instance (undefined when loading failed), so a page can
  *          wire events to further exports
  */
-export async function boot({ wasm, entry, imports: replace }) {
+export async function boot({ wasm, entry, imports: replace, signedIn }) {
     const statusEl = document.getElementById("status");
     function setStatus(html) { if (statusEl) statusEl.innerHTML = html; }
 
@@ -149,7 +151,8 @@ export async function boot({ wasm, entry, imports: replace }) {
     try {
         let instance;
         const imports  = buildImports(() => instance, replace);
-        const response = await load(wasm, statusEl ?? {});
+        let gate;
+        const response = await load(wasm, statusEl ?? {}, (...login) => (gate = login));
 
         if (!response.ok) {
             throw new Error(
@@ -170,6 +173,7 @@ export async function boot({ wasm, entry, imports: replace }) {
 
         setStatus(`<strong>✓ Loaded.</strong>`);
         entryFn();
+        if (gate) signedIn?.(instance, ...gate);
         return instance;
 
     } catch (err) {

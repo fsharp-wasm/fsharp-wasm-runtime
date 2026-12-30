@@ -72,8 +72,10 @@ const FORM = `
 <button>Sign in</button>
 <p role="alert"></p>`;
 
-/** Ask for the login until one opens the lock; resolves to the bytes. */
-export function login(locked, title = document.title) {
+/**
+ * Ask for the login until one opens the lock; resolves to the bytes.  `opened` is told the name and the password that did it, once: nothing here keeps them.
+ */
+export function login(locked, title = document.title, opened = () => {}) {
     const form = document.createElement("form");
     form.className = "fw-login";
     form.setAttribute("aria-labelledby", "fw-login-title");
@@ -88,8 +90,9 @@ export function login(locked, title = document.title) {
             button.disabled = true;
             message.textContent = "";
             try {
-                const bytes = await unlock(locked, form.elements.username.value, form.elements.password.value);
-                if (bytes) { form.remove(); return resolve(bytes); }
+                const [name, password] = [form.elements.username.value, form.elements.password.value];
+                const bytes = await unlock(locked, name, password);
+                if (bytes) { form.remove(); opened(name, password); return resolve(bytes); }
                 message.textContent = "Name or password is wrong.";
                 form.elements.password.select();
             } catch (error) {
