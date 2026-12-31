@@ -292,6 +292,15 @@ const ALL_DEMOS = [
         desc:   "A ledger of a million journal lines as a pivot table that folds to its totals, turns, and opens the lines behind a cell as a tab; the budget is written with numbers and formulas, every step is on a tape; drawn onto one canvas.",
     },
     {
+        // The second application of fsharp-wasm-accounting.  It goes into site/ (with its card and its count in tests/e2e/site.mjs) once the release it is built on is out.
+        name:   "forecast",
+        repo:   "fsharp-wasm-accounting",
+        repoEnv: "FSHARP_WASM_ACCOUNTING_DIR",
+        project: "src/Forecast.Browser",
+        title:  "Forecast — fsharp-wasm-accounting",
+        desc:   "Three years of profit, balance sheet and cash from a few drivers: scenarios, a budget that is reviewed and approved, actuals against it; drawn onto one canvas, made for a phone.",
+    },
+    {
         // The F# project lives in fsharp-wasm-saas; this repo holds its page.  Built when a checkout is found next to this one (or FSHARP_WASM_SAAS_DIR).
         name:   "saas",
         repo:   "fsharp-wasm-saas",

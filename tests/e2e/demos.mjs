@@ -421,6 +421,22 @@ if ((await fetch(`${base}/demos/accounting-grid/index.html`)).ok)
     check('a click on the caret of a group opens it: another picture', (await look()).h !== before);
   });
 
+// The forecast (F# project of fsharp-wasm-accounting): the whole screen is the application; its own tests drive it (its repository's tests/e2e/forecast.mjs), this checks that the page on the
+// site loads it and makes a forecast.  Skipped when this build did not include it.
+if ((await fetch(`${base}/demos/forecast/index.html`)).ok)
+  await demo('forecast', async (page) => {
+    await page.setViewportSize({ width: 390, height: 740 });
+    await page.waitForFunction(() => window.__module?.exports?.made, null, { timeout: 60000 }).catch(() => {});
+    await page.waitForTimeout(800);
+    const before = await canvasLook(page);
+    check('the start page is painted', before.colours > 4, `${before.colours} colours`);
+    await page.locator('#gfx').focus();
+    const box = await page.locator('#gfx').boundingBox();
+    await page.mouse.click(box.x + 195, box.y + 531);                             // "Create forecast"
+    await page.waitForTimeout(600);
+    check('a forecast is made', (await page.evaluate(() => Number(window.__module.exports.made()))) === 1);
+  });
+
 // The SaaS boilerplate (F# project of fsharp-wasm-saas) and the storefront with its cockpit (fsharp-wasm-ecommerce): products on one canvas; their own tests drive them (tests/e2e of their repositories), this
 // checks that their pages on the site load them and paint them, and that a press on a button changes what is drawn.  Skipped when this build did not include them.
 if ((await fetch(`${base}/demos/saas/index.html`)).ok)
