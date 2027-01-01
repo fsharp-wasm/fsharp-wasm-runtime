@@ -1,6 +1,7 @@
 module Demos.Dashboard
 
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 open Browser.Html
 open Browser.Storage
 open Browser.PubSub
@@ -52,17 +53,18 @@ let init () =
       StorageValue = ""
       StorageResult = ""
       Clock = "" },
-    [ // messages published on the bus arrive as `PubSubReceived`
-      fun dispatch -> subscribe "dashboard" (fun s -> dispatch (PubSubReceived s))
-      // a clock in the header
-      fun dispatch ->
-          let mutable seconds = 0
-          setInterval 1000 (fun () ->
-              seconds <- seconds + 1
-              dispatch (ClockTick (sprintf "Uptime: %d s" seconds)))
-          |> ignore ]
+    Cmd.batch
+      [ // messages published on the bus arrive as `PubSubReceived`
+        Cmd.ofFunction (fun dispatch -> subscribe "dashboard" (fun s -> dispatch (PubSubReceived s)))
+        // a clock in the header
+        Cmd.ofFunction (fun dispatch ->
+            let mutable seconds = 0
+            setInterval 1000 (fun () ->
+                seconds <- seconds + 1
+                dispatch (ClockTick (sprintf "Uptime: %d s" seconds)))
+            |> ignore) ]
 
-let update msg model =
+let update model msg =
     match msg with
     | SwitchTab tab -> { model with ActiveTab = tab }, Cmd.none
     | CounterIncrement -> { model with Counter = model.Counter + 1 }, Cmd.none
@@ -82,7 +84,7 @@ let update msg model =
         { model with Todos = model.Todos |> List.filter (fun (i, _, _) -> i <> id) }, Cmd.none
     | PubSubInputChanged s -> { model with MessageInput = s }, Cmd.none
     | SendPubSubMessage when model.MessageInput.Trim() <> "" ->
-        { model with MessageInput = "" }, [ fun _ -> publish "dashboard" model.MessageInput ]
+        { model with MessageInput = "" }, Cmd.ofFunction (fun _ -> publish "dashboard" model.MessageInput)
     | SendPubSubMessage -> model, Cmd.none
     | PubSubReceived s -> { model with Messages = model.Messages @ [s] }, Cmd.none
     | StorageKeyChanged s -> { model with StorageKey = s }, Cmd.none
@@ -192,5 +194,5 @@ let view model dispatch =
     }
 
 let start () =
-    run "dashboard-root" { Init = init; Update = update; View = view }
+    Loop.run "dashboard-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view
 

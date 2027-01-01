@@ -2,7 +2,8 @@ module Demos.WebGpuBasic
 
 open Browser.Gpu
 open Browser.Html
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 
 type Model = {
     Status: string
@@ -17,7 +18,7 @@ let init () =
     { Status = "Checking WebGPU availability..."
       IsAvailable = false }, Cmd.none
 
-let update msg model =
+let update model msg =
     match msg with
     | CheckAvailability ->
         let available = isAvailable ()
@@ -47,4 +48,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "webgpu-root" { Init = init; Update = update; View = view }
+    Loop.run "webgpu-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view

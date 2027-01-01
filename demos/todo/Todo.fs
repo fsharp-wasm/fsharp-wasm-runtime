@@ -1,6 +1,7 @@
 module Demos.Todo
 
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 open Browser.Html
 
 type Todo = { Id: int; Text: string; Done: bool }
@@ -16,7 +17,7 @@ type Msg =
 let init () =
     { Todos = []; Input = ""; NextId = 1 }, Cmd.none
 
-let update msg model =
+let update model msg =
     match msg with
     | InputChanged s ->
         { model with Input = s }, Cmd.none
@@ -85,4 +86,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "todo-root" { Init = init; Update = update; View = view }
+    Loop.run "todo-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view

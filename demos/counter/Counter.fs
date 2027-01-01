@@ -1,6 +1,7 @@
 module Demos.Counter
 
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 open Browser.Html
 
 type Model = { Count: int }
@@ -12,7 +13,7 @@ type Msg =
 
 let init () = { Count = 0 }, Cmd.none
 
-let update msg model =
+let update model msg =
     match msg with
     | Increment -> { model with Count = model.Count + 1 }, Cmd.none
     | Decrement -> { model with Count = model.Count - 1 }, Cmd.none
@@ -34,4 +35,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "counter-root" { Init = init; Update = update; View = view }
+    Loop.run "counter-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view
