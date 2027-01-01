@@ -1,3 +1,5 @@
+/// The first Elmish loop of the runtime.  The programs of the runtime now run on `FSharp.Wasm.Elmish` and `Browser.Elmish.Loop` (core docs/elmish.md): this module has no user among the demos of this repository and stays until the
+/// applications that name it have moved and the maintainer has said go (its `Update` takes the message first; the core's takes the model first).
 module Browser.Elmish.Core
 
 open Browser.Dom
