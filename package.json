@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node build/build.js",
     "serve": "npx serve site -l 8080",
+    "test:elmish": "dotnet run --project tests/ElmishTests",
     "test": "fable tests/Unit --lang wasmgc -o dist/test/ && node dist/test/run.js",
     "test:e2e": "node tests/e2e/lock.mjs && node tests/e2e/keys.mjs && node tests/e2e/text.mjs && node tests/e2e/global.mjs && node tests/e2e/net.mjs && node tests/e2e/demos.mjs && node tests/e2e/site.mjs && node tests/e2e/bench.mjs",
     "bench": "node demos/bench/run.mjs",
