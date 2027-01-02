@@ -6,6 +6,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+
+- A press on a canvas that reaches below the window no longer scrolls it into view: the module was told another place than the one pressed, and the first click was lost (#32).
+
 ## [0.2.11-preview] - 2027-01-02
 
 ### Changed

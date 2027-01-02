@@ -298,7 +298,7 @@ export function mount(instance, canvasId) {
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
         // while the on-screen keyboard is open the focus stays where it types, or it would close and open with every tap
-        if (typing?.active()) e.preventDefault(); else canvas.focus();
+        if (typing?.active()) e.preventDefault(); else canvas.focus({ preventScroll: true });   // a scroll here would move the canvas under the pointer
         canvas.setPointerCapture(e.pointerId);
         down = [e.clientX, e.clientY];
         pointing(e); sync(e); const [x, y] = pos(e); ex.onPointer(0, x, y, e.button);
