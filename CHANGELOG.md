@@ -6,6 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.13-preview] - 2027-01-02
+
 ### Added
 
 - 2027-01-02: **`FSharpWasmRuntime.Secrets`** (fsharp-wasm-core#57): `Browser.Sealing.cipher key` is the `Cipher` of `FSharp.Wasm.Secrets` under the key of an open `Browser.Vault`; `vault.js` has `sealNamed` and
