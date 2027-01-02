@@ -8,6 +8,9 @@
  * and handed to each of them sealed under their own passphrase.  `derive` makes from a passphrase the proof a server can check without
  * learning the passphrase or any key.
  *
+ * `sealNamed` and `openNamed` are the format of FSharp.Wasm.Secrets (fsharp-wasm-core docs/sealing.md), which .NET and the module hosts read too:
+ * `s1.<key id>.<iv>.<cipher>` (base64url), bound to a name.  The key id is the salt of a passphrase key, "adopted" for one without.
+ *
  * Callbacks run after the work, outside its failure path, so a fault of the program is not reported as one of the vault.
  */
 const ROUNDS = 600000;
@@ -90,6 +93,50 @@ export const unseal = (id, sealed, opened, failed) => {
 };
 
 export const lock = (id) => { keys.delete(id); };
+
+const toUrl = (bytes) => encode(bytes).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+const fromUrl = (text) => decode(text.replaceAll("-", "+").replaceAll("_", "/"));
+const NAMED = /^s1\.([A-Za-z0-9_-]{1,32})\.([A-Za-z0-9_-]{16})\.([A-Za-z0-9_-]{22,})$/;
+// what cannot be written as UTF-8 is refused, never replaced
+const textBytes = (text) => {
+    if (!text.isWellFormed()) throw new Error("the secret is not text");
+    return utf8(text);
+};
+const bound = (keyId, name, iv) => ({ name: "AES-GCM", iv, additionalData: textBytes(`fw-secret/1\n${keyId}\n${name}`) });
+const heldKey = (id) => {
+    const held = keys.get(id);
+    if (!held) throw new Error("the vault is locked");
+    return held;
+};
+
+/** @param {function} sealed (sealed: string) => void */
+export const sealNamed = (id, name, text, sealed, failed) => {
+    (async () => {
+        const held = heldKey(id);
+        const keyId = held.salt.length ? toUrl(held.salt) : "adopted";
+        const iv = random(12);
+        const cipher = await crypto.subtle.encrypt(bound(keyId, name, iv), held.key, textBytes(text));
+        return `s1.${keyId}.${toUrl(iv)}.${toUrl(new Uint8Array(cipher))}`;
+    })().then(sealed, (error) => failed(reason(error)));
+};
+
+/**
+ * Open what was sealed under the same name and key; an adopted key opens whatever its bytes sealed, under any key id.
+ * @param {function} opened (text: string) => void
+ */
+export const openNamed = (id, name, sealed, opened, failed) => {
+    (async () => {
+        const held = heldKey(id);
+        const [, keyId, iv, cipher] = NAMED.exec(sealed) ?? [];
+        if (keyId && held.salt.length && keyId !== toUrl(held.salt)) throw new Error("sealed by another vault");
+        try {
+            const plain = await crypto.subtle.decrypt(bound(keyId, name, fromUrl(iv)), held.key, fromUrl(cipher));
+            return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(plain);
+        } catch {
+            throw new Error("the secret does not open");
+        }
+    })().then(opened, (error) => failed(reason(error)));
+};
 
 /** @returns {string} `length` random bytes in base64 */
 export const random64 = (length) => encode(random(length));

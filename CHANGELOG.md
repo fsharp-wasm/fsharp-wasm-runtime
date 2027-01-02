@@ -6,7 +6,19 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2027-01-02: **`FSharpWasmRuntime.Secrets`** (fsharp-wasm-core#57): `Browser.Sealing.cipher key` is the `Cipher` of `FSharp.Wasm.Secrets` under the key of an open `Browser.Vault`; `vault.js` has `sealNamed` and
+  `openNamed`, in the format that .NET and the module hosts read (`tests/e2e/secrets.mjs`).
+
+### Fixed
+
+- A press on a canvas that reaches below the window no longer scrolls it into view: the module was told another place than the one pressed, and the first click was lost (#32).
+
+## [0.2.11-preview] - 2027-01-02
+
 ### Changed
+
 - 2027-01-01: **the Elmish loop is the core's** (`FSharp.Wasm.Elmish`): `Browser.Elmish.Loop` (`run`, `runWith`, `perform`) draws the DOM after every message and carries out what an update asked (`Emit`, `After`, `Call` through the page's services, `Run`); a page that asks for a service it has not is refused, saying which. The eight demos that used `Browser.Elmish.Core` (counter, todo, indexeddb-crud, realtime-pubsub, worker-actor, actor-orchestra, full-dashboard, webgpu-basic) run on it with their page tests unchanged (44 and 10 checks of the page tests, identical output before and after). `Browser.Elmish.Core` stays for whoever names it. The actor-orchestra demo takes FSharp.Wasm.Actors as a package, no longer by a path into the core's checkout (a second copy of the base library was a compile error). `tests/ElmishTests` runs the tests of the loop (7) that need no browser: the tests of `tests/Unit` never had a runner.
 
 ## [0.2.5-preview] - 2026-12-29

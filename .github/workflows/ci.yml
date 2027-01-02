@@ -24,6 +24,8 @@ jobs:
 
       - name: Pointer events (a press on a kept element, the moves outside it, a key)
         run: node tests/e2e/events.mjs
+      - name: A press on a canvas that reaches below the window (the page does not move under the pointer)
+        run: node tests/e2e/pointer.mjs
       - name: Keys (what the glue tells a module about the keyboard)
         run: node tests/e2e/keys.mjs
       - name: Storage (localStorage and IndexedDB answer every operation, a failure included)
@@ -34,6 +36,8 @@ jobs:
         run: node tests/e2e/files.mjs
       - name: Offline (the service worker of a build, an update of it, and the vault)
         run: node tests/e2e/offline.mjs
+      - name: Sealed secrets in a page (the format shared with .NET and the module hosts)
+        run: node tests/e2e/secrets.mjs
       - name: A locked build (nothing but ciphertext without a login)
         run: node tests/e2e/lock.mjs
 
