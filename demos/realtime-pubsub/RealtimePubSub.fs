@@ -2,7 +2,8 @@ module Demos.RealtimePubSub
 
 open Browser.PubSub
 open Browser.Html
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 
 type Model = { Messages: string list; Input: string }
 
@@ -14,16 +15,16 @@ type Msg =
 /// The bus delivers into the program: a startup command subscribes with the program's `dispatch`.
 let init () =
     { Messages = []; Input = "" },
-    [ fun dispatch -> subscribe "chat" (fun s -> dispatch (MessageReceived s)) ]
+    Cmd.ofFunction (fun dispatch -> subscribe "chat" (fun s -> dispatch (MessageReceived s)))
 
-let update msg model =
+let update model msg =
     match msg with
     | InputChanged s ->
         { model with Input = s }, Cmd.none
     | SendMessage when model.Input.Trim() <> "" ->
         // publishing is an effect: it runs as a command, after this update has produced its model — the subscriber
         // dispatches synchronously, and doing it from inside `update` would be overwritten by this update's result
-        { model with Input = "" }, [ fun _ -> publish "chat" model.Input ]
+        { model with Input = "" }, Cmd.ofFunction (fun _ -> publish "chat" model.Input)
     | SendMessage ->
         model, Cmd.none
     | MessageReceived s ->
@@ -55,4 +56,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "pubsub-root" { Init = init; Update = update; View = view }
+    Loop.run "pubsub-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view

@@ -9,7 +9,8 @@ module Demos.ActorOrchestra
 open FSharp.Wasm.Actors
 open Browser.Actors
 open Browser.Html
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 
 /// One chunk of the computation: the seed of its generator and how many random points it throws.
 type Chunk = { Seed: int; Samples: int }
@@ -61,17 +62,18 @@ let private procOf (w: int) (m: Model) : Process option =
 /// What the pool asks for, as effects of the program: a process started, a job put in a mailbox, a process ended.
 let private effects (cmds: PoolCommand<Chunk> list) (m: Model) : Cmd<Msg> =
     let onProc (w: int) (act: Process -> unit) : Cmd<Msg> =
-        procOf w m |> Option.map (fun p -> fun (_: Dispatch<Msg>) -> act p) |> Option.toList
+        procOf w m |> Option.map (fun p -> Cmd.ofFunction (fun (_: Msg -> unit) -> act p)) |> Option.defaultValue Cmd.none
     cmds
-    |> List.collect (fun c ->
+    |> List.map (fun c ->
         match c with
         | StartWorker w ->
-            [ fun dispatch ->
+            Cmd.ofFunction (fun dispatch ->
                 let p = spawn "worker.js" (fun _ -> dispatch (Up w)) (fun job hits at -> dispatch (Answer(w, job, hits, at))) (fun at -> dispatch (Died(w, at)))
-                dispatch (Spawned(w, p)) ]
+                dispatch (Spawned(w, p)))
         | StopWorker w -> onProc w kill
         | Dispatch(w, job, chunk) -> onProc w (fun p -> send p job chunk.Seed chunk.Samples)
-        | GaveUp -> [])
+        | GaveUp -> Cmd.none)
+    |> Cmd.batch
 
 /// The pool takes the event; its commands become effects.
 let private step (event: PoolEvent<Chunk, int>) (m: Model) : Model * Cmd<Msg> =
@@ -83,7 +85,7 @@ let init () =
     let m = { Pool = pool; Procs = []; StartedAt = 0.0; FinishedAt = 0.0; Log = [ "supervisor: starting " + string workerCount + " workers" ] }
     m, effects cmds m
 
-let update (msg: Msg) (m: Model) : Model * Cmd<Msg> =
+let update (m: Model) (msg: Msg) : Model * Cmd<Msg> =
     match msg with
     | Run _ when running m.Pool -> m, Cmd.none
     | Run at ->
@@ -108,11 +110,11 @@ let update (msg: Msg) (m: Model) : Model * Cmd<Msg> =
         say line m', cmds
     | Kill w ->
         match procOf w m with
-        | Some p -> m, [ fun dispatch -> kill p; dispatch (Died(w, now ())) ]
+        | Some p -> m, Cmd.ofFunction (fun dispatch -> kill p; dispatch (Died(w, now ())))
         | None -> m, Cmd.none
     | Crash w ->
         match procOf w m with
-        | Some p -> m, [ fun _ -> crash p ]
+        | Some p -> m, Cmd.ofFunction (fun _ -> crash p)
         | None -> m, Cmd.none
 
 let private statusWord (s: WorkerStatus) : string =
@@ -131,7 +133,7 @@ let private fixedPoint (digits: int) (x: float) : string =
     let frac = string (n % k)
     string (n / k) + "." + String.replicate (digits - frac.Length) "0" + frac
 
-let private row (dispatch: Dispatch<Msg>) (w: Worker<Chunk>) =
+let private row (dispatch: Msg -> unit) (w: Worker<Chunk>) =
     tr {
         class' ("worker " + statusWord w.Status)
         key' (string w.Id)
@@ -154,7 +156,7 @@ let private row (dispatch: Dispatch<Msg>) (w: Worker<Chunk>) =
         }
     }
 
-let view (m: Model) (dispatch: Dispatch<Msg>) =
+let view (m: Model) (dispatch: Msg -> unit) =
     let results = Map.count m.Pool.Results
     let total = m.Pool.Total
     let hits = m.Pool.Results |> Map.fold (fun acc _ h -> acc + float h) 0.0
@@ -221,4 +223,4 @@ let view (m: Model) (dispatch: Dispatch<Msg>) =
     }
 
 let start () =
-    run "orchestra-root" { Init = init; Update = update; View = view }
+    Loop.run "orchestra-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view

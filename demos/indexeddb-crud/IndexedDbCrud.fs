@@ -2,7 +2,8 @@ module Demos.IndexedDbCrud
 
 open Browser.IndexedDb
 open Browser.Html
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 
 type Model = {
     DbHandle: Database option
@@ -25,10 +26,10 @@ type Msg =
 
 let init () =
     { DbHandle = None; Key = ""; Value = ""; Result = ""; Keys = [] },
-    [ fun dispatch -> openDb "fsharp-wasm-demo" 1 (fun db -> dispatch (InitDb db)) ]
+    Cmd.ofFunction (fun dispatch -> openDb "fsharp-wasm-demo" 1 (fun db -> dispatch (InitDb db)))
 
 /// Every database operation is asynchronous: the command starts it, its callback dispatches the outcome.
-let update msg model =
+let update model msg =
     match msg with
     | KeyChanged s -> { model with Key = s }, Cmd.none
     | ValueChanged s -> { model with Value = s }, Cmd.none
@@ -36,21 +37,21 @@ let update msg model =
     | Save ->
         match model.DbHandle with
         | Some db when model.Key <> "" ->
-            model, [ fun dispatch -> put db model.Key model.Value (fun () -> dispatch (SetResult (sprintf "Saved: %s = %s" model.Key model.Value))) ]
+            model, Cmd.ofFunction (fun dispatch -> put db model.Key model.Value (fun () -> dispatch (SetResult (sprintf "Saved: %s = %s" model.Key model.Value))))
         | _ -> model, Cmd.none
     | Load ->
         match model.DbHandle with
         | Some db when model.Key <> "" ->
-            model, [ fun dispatch -> get db model.Key (fun v -> dispatch (SetResult (sprintf "Loaded: %s = %s" model.Key v))) ]
+            model, Cmd.ofFunction (fun dispatch -> get db model.Key (fun v -> dispatch (SetResult (sprintf "Loaded: %s = %s" model.Key v))))
         | _ -> model, Cmd.none
     | Delete ->
         match model.DbHandle with
         | Some db when model.Key <> "" ->
-            model, [ fun dispatch -> delete db model.Key (fun () -> dispatch (SetResult (sprintf "Deleted: %s" model.Key))) ]
+            model, Cmd.ofFunction (fun dispatch -> delete db model.Key (fun () -> dispatch (SetResult (sprintf "Deleted: %s" model.Key))))
         | _ -> model, Cmd.none
     | ListKeys ->
         match model.DbHandle with
-        | Some db -> model, [ fun dispatch -> getAllKeys db (fun keys -> dispatch (SetKeys (Array.toList keys))) ]
+        | Some db -> model, Cmd.ofFunction (fun dispatch -> getAllKeys db (fun keys -> dispatch (SetKeys (Array.toList keys))))
         | None -> model, Cmd.none
     | SetResult s -> { model with Result = s }, Cmd.none
     | SetKeys keys -> { model with Keys = keys }, Cmd.none
@@ -81,4 +82,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "indexeddb-root" { Init = init; Update = update; View = view }
+    Loop.run "indexeddb-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view

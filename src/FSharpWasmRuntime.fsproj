@@ -17,6 +17,7 @@
     <!-- The host-interop attributes ([<Import>], nativeOnly, [<Export>]) are the compiled library FSharp.Wasm.Interop, as for every library of the platform: the package of
          fsharp-wasm-core at FwVersion (Directory.Build.targets).  A program has one set of them: two modules named Fable.Core do not compile. -->
     <PackageReference Include="FSharp.Wasm.Interop" />
+    <PackageReference Include="FSharp.Wasm.Elmish" />
 
     <!-- Browser core modules -->
     <Compile Include="Browser/Dom.fs" />
@@ -53,6 +54,7 @@
 
     <!-- Elmish MVU -->
     <Compile Include="Elmish/Core.fs" />
+    <Compile Include="Elmish/Loop.fs" />
   </ItemGroup>
 
 </Project>

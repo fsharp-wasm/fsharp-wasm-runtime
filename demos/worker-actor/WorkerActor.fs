@@ -2,7 +2,8 @@ module Demos.WorkerActor
 
 open Browser.Workers
 open Browser.Html
-open Browser.Elmish.Core
+open FSharp.Wasm.Elmish
+open Browser.Elmish
 
 type Model = {
     Input: string
@@ -21,17 +22,17 @@ let mutable private worker : Worker = create "worker.js"
 
 let init () =
     { Input = ""; Results = []; WorkerStatus = "Ready" },
-    [ fun dispatch ->
+    Cmd.ofFunction (fun dispatch ->
         worker <- create "worker.js"
         onMessage worker (fun s -> dispatch (WorkerResult s))
-        onError worker (fun e -> dispatch (StatusChanged ("Error: " + e))) ]
+        onError worker (fun e -> dispatch (StatusChanged ("Error: " + e))))
 
-let update msg model =
+let update model msg =
     match msg with
     | InputChanged s -> { model with Input = s }, Cmd.none
     | SendToWorker when model.Input.Trim() <> "" ->
         { model with WorkerStatus = "Processing..."; Input = "" },
-        [ fun _ -> postMessage worker model.Input ]
+        Cmd.ofFunction (fun _ -> postMessage worker model.Input)
     | SendToWorker ->
         model, Cmd.none
     | WorkerResult s ->
@@ -68,4 +69,4 @@ let view model dispatch =
     }
 
 let start () =
-    run "worker-root" { Init = init; Update = update; View = view }
+    Loop.run "worker-root" { Init = init; Update = update; Subscribe = fun _ -> [] } view
