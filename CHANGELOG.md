@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2027-01-02: **`FSharpWasmRuntime.Secrets`** (fsharp-wasm-core#57): `Browser.Sealing.cipher key` is the `Cipher` of `FSharp.Wasm.Secrets` under the key of an open `Browser.Vault`; `vault.js` has `sealNamed` and
+  `openNamed`, in the format that .NET and the module hosts read (`tests/e2e/secrets.mjs`).
+
 ### Fixed
 
 - A press on a canvas that reaches below the window no longer scrolls it into view: the module was told another place than the one pressed, and the first click was lost (#32).
