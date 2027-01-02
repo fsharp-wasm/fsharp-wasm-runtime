@@ -17,6 +17,7 @@
  * canvas loses the focus (a game lets go of the keys that were held: the key up never comes).
  * A module that exports `onFinger` is told what points, a finger (1) or a mouse or pen (0), when that changes and before the pointer event of it (and at once, where the screen's own pointer is a finger): where a mouse selects by
  * dragging, a finger moves what it drags.
+ * A module that exports `onReducedMotion` is told whether the person asked the system for less motion (1) or not (0): at once, and when they change it.
  * A canvas opens no on-screen keyboard.  A module that exports `keyboard` (with `onText`) is asked after a tap of a finger or a pen whether what now has the focus is typed into
  * (0 no, 1 text, 2 a number): then a field that the page does not show takes the focus, and what is typed there comes as `onText` and `onKey`; the canvas is moved up when the
  * keyboard would cover what was tapped (a hardware keyboard that types into that field still gets its Tab, Escape, arrows, shortcuts and chords as keys).  A module that exports `onLeave` is told when the page is hidden or closed, so that it can write
@@ -294,6 +295,9 @@ export function mount(instance, canvasId) {
     };
     // a phone or a tablet is said so before anything is drawn for it, so that what is shown does not change under the first touch
     if (matchMedia("(pointer: coarse)").matches) pointing({ pointerType: "touch" });
+    const calm = ex.onReducedMotion && matchMedia("(prefers-reduced-motion: reduce)");
+    const calmly = () => ex.onReducedMotion(calm.matches ? 1 : 0);
+    if (calm) { calm.addEventListener("change", calmly); calmly(); }
 
     // kind: 0 down, 1 up, 2 move, 3 leave
     canvas.addEventListener("pointerdown", (e) => {
@@ -407,5 +411,5 @@ export function mount(instance, canvasId) {
         else if (!e.isIntersecting) { cancelAnimationFrame(raf); raf = 0; }
     });
     io.observe(canvas);
-    return () => { cancelAnimationFrame(raf); raf = 0; io.disconnect(); ro.disconnect(); typing?.remove(); };
+    return () => { cancelAnimationFrame(raf); raf = 0; io.disconnect(); ro.disconnect(); typing?.remove(); calm?.removeEventListener("change", calmly); };
 }

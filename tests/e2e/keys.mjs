@@ -179,7 +179,24 @@ const atOnce = await small.evaluate(async () => {
 });
 await handheld.close();
 
+// less motion: said at once, and again when the person changes their mind; not after the module is taken down
+await page.emulateMedia({ reducedMotion: 'reduce' });
+await page.evaluate(async () => {
+  const { mount } = await import('/runtime/gfx.js');
+  const noop = () => {};
+  const canvas = document.createElement('canvas');
+  canvas.id = 'gfx-calm'; canvas.width = canvas.height = 100;
+  document.body.append(canvas);
+  window.calmLog = [];
+  window.calmStop = mount({ exports: { onResize: noop, onKey: noop, onWheel: noop, frame: noop, onPointer: noop, onReducedMotion: (v) => window.calmLog.push(v) } }, canvas.id);
+});
+const told = async (reducedMotion) => { await page.emulateMedia({ reducedMotion }); await page.waitForTimeout(50); return page.evaluate(() => [...window.calmLog]); };
+const calm = { atOnce: await page.evaluate(() => [...window.calmLog]), changed: await told('no-preference') };
+await page.evaluate(() => window.calmStop());
+calm.stopped = await told('reduce');
+
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+check('a module that exports onReducedMotion is told at once and on a change, and nothing after it is stopped', same(calm, { atOnce: [1], changed: [1, 0], stopped: [1, 0] }), JSON.stringify(calm));
 check('on a screen whose own pointer is a finger a module is told so before anything is touched, and once', same(atOnce, { before: ['finger1'], after: ['finger1', 'pointer0'] }), JSON.stringify(atOnce));
 check('a module that exports onFinger is told finger (1) or mouse and pen (0) when that changes, before the pointer event',
   same(pointers, ['finger0', 'pointer2', 'finger1', 'pointer0', 'pointer2', 'finger0', 'pointer0', 'pointer0']), JSON.stringify(pointers));

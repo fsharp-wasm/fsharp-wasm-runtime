@@ -6,6 +6,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 2027-01-02: **`onReducedMotion`** (fsharp-wasm-graphics#29): a canvas module that exports it is told whether the person asked the system for less motion, at once and when they
+  change it (`tests/e2e/keys.mjs`).
+
 ## [0.2.13-preview] - 2027-01-02
 
 ### Added
