@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The tests of the Elmish loop that need no browser: what an update asked (Emit, After, Call, Run) is carried out as the loop says, with a clock and services of the test, and a program runs under no host.
+  <!-- The unit tests that need no browser (the Elmish loop, the CSS patterns, the HTML builders, the shape of PubSub): what an update asked (Emit, After, Call, Run) is carried out as the loop says, with a clock and services of the test, and a program runs under no host.
        The loop that draws is checked by the page tests (tests/e2e/demos.mjs). Run: dotnet run on this project. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -7,6 +7,9 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Unit/CssTests.fs" />
+    <Compile Include="../Unit/HtmlTests.fs" />
+    <Compile Include="../Unit/PubSubTests.fs" />
     <Compile Include="../Unit/ElmishTests.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>

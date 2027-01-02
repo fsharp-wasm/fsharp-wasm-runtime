@@ -64,7 +64,7 @@ let testAttributes () =
     let node =
         div {
             class' "main"
-            id "app"
+            id' "app"
             attr "data-x" "1"
         }
     match node with
