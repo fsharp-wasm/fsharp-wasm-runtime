@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
+- 2027-01-02: **`onReducedMotion`** (fsharp-wasm-graphics#29): a canvas module that exports it is told whether the person asked the system for less motion, at once and when they
+  change it (`tests/e2e/keys.mjs`).
 - 2027-01-02: **`FSharpWasmRuntime.Secrets`** (fsharp-wasm-core#57): `Browser.Sealing.cipher key` is the `Cipher` of `FSharp.Wasm.Secrets` under the key of an open `Browser.Vault`; `vault.js` has `sealNamed` and
   `openNamed`, in the format that .NET and the module hosts read (`tests/e2e/secrets.mjs`).
 
